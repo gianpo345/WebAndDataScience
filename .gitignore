@@ -1,0 +1,11 @@
+# ambiente virtuale e file degli IDE
+.venv/
+.idea/
+.vscode/
+
+# file temporanei di Python e Jupyter
+__pycache__/
+.ipynb_checkpoints/
+
+# dati: si condividono su Drive, non su Git
+data/
