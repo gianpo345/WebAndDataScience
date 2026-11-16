@@ -1,0 +1,31 @@
+ticker,nome,settore,sottosettore,paese,borsa,valuta,fonte,note
+BA.L,BAE Systems,difesa,difesa,UK,London Stock Exchange,GBp,ETF DFEU,prezzi in pence
+RHM.DE,Rheinmetall,difesa,difesa,DE,Xetra,EUR,ETF DFEU,
+HO.PA,Thales,difesa,difesa,FR,Euronext Paris,EUR,ETF DFEU,quota difesa da verificare
+KOG.OL,Kongsberg Gruppen,difesa,difesa,NO,Oslo Bors,NOK,ETF DFEU,quota difesa da verificare
+LDO.MI,Leonardo,difesa,difesa,IT,Borsa Italiana,EUR,ETF DFEU,
+SAAB-B.ST,Saab,difesa,difesa,SE,Nasdaq Stockholm,SEK,ETF DFEU,
+BAB.L,Babcock International,difesa,difesa,UK,London Stock Exchange,GBp,ETF DFEU,prezzi in pence; quota difesa da verificare
+AM.PA,Dassault Aviation,difesa,difesa,FR,Euronext Paris,EUR,ETF DFEU,quota difesa da verificare
+QQ.L,QinetiQ,difesa,difesa,UK,London Stock Exchange,GBp,ETF DFEU,prezzi in pence
+HAG.DE,Hensoldt,difesa,difesa,DE,Xetra,EUR,ETF DFEU,quotata dal 25/09/2020: solo analisi del dopo
+SHEL.L,Shell,energia,petrolio_gas,UK,London Stock Exchange,GBp,ETF EXH1,prezzi in pence; nell'ETF quotata ad Amsterdam
+TTE.PA,TotalEnergies,energia,petrolio_gas,FR,Euronext Paris,EUR,ETF EXH1,
+BP.L,BP,energia,petrolio_gas,UK,London Stock Exchange,GBp,ETF EXH1,prezzi in pence
+ENI.MI,Eni,energia,petrolio_gas,IT,Borsa Italiana,EUR,ETF EXH1,
+REP.MC,Repsol,energia,petrolio_gas,ES,Bolsa de Madrid,EUR,ETF EXH1,
+EQNR.OL,Equinor,energia,petrolio_gas,NO,Oslo Bors,NOK,ETF EXH1,
+PKN.WA,Orlen,energia,petrolio_gas,PL,Warsaw Stock Exchange,PLN,ETF EXH1,
+OMV.VI,OMV,energia,petrolio_gas,AT,Wiener Borse,EUR,ETF EXH1,
+SRG.MI,Snam,energia,infrastrutture_gas,IT,Borsa Italiana,EUR,ETF EXH1,rete dei gasdotti
+IBE.MC,Iberdrola,energia,utility,ES,Bolsa de Madrid,EUR,ETF EXH9,
+NG.L,National Grid,energia,utility,UK,London Stock Exchange,GBp,ETF EXH9,prezzi in pence
+ENEL.MI,Enel,energia,utility,IT,Borsa Italiana,EUR,ETF EXH9,
+ENGI.PA,Engie,energia,utility,FR,Euronext Paris,EUR,ETF EXH9,
+EOAN.DE,E.ON,energia,utility,DE,Xetra,EUR,ETF EXH9,
+RWE.DE,RWE,energia,utility,DE,Xetra,EUR,ETF EXH9,
+SSE.L,SSE,energia,utility,UK,London Stock Exchange,GBp,ETF EXH9,prezzi in pence
+NTGY.MC,Naturgy,energia,utility,ES,Bolsa de Madrid,EUR,ETF EXH9,
+UN0.DE,Uniper,energia,utility,DE,Xetra,EUR,aggiunta motivata,non nell'ETF; ex UN01.DE (raggruppamento 1:20 il 18/12/2023); Stato tedesco oltre il 99% dal 2022
+BZ=F,Petrolio Brent (futures),materia_prima,petrolio,,ICE,USD,scelta di progetto,contratto a scadenza piu vicina
+^STOXX,STOXX Europe 600,indice,mercato,,STOXX,EUR,decisione 2,variabile di controllo per il mercato
