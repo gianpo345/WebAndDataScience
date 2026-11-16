@@ -9,3 +9,6 @@ __pycache__/
 
 # dati: si condividono su Drive, non su Git
 data/
+
+# macOS
+.DS_Store
