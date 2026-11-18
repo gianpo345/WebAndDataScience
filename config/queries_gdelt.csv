@@ -1,0 +1,12 @@
+id,gruppo,parole_chiave,tema,lingua
+mil_tema,militare,,MILITARY,English
+mil_parole,militare,military|army|armed forces|defense|weapons,,English
+mil_armi,militare,weapons|missiles|arms deal|defense spending,,English
+mil_nato,militare,NATO,,English
+mil_aziende,militare,Rheinmetall|Leonardo SpA|BAE Systems|Thales|Kongsberg|Saab|Babcock|Dassault Aviation|QinetiQ|Hensoldt,,English
+en_aziende,energia,TotalEnergies|Eni|Equinor|Repsol|Orlen|OMV|Shell plc|Royal Dutch Shell|BP plc,,English
+en_utility,energia,Enel|Engie|Iberdrola|E.ON|RWE|Uniper|Naturgy|Snam,,English
+en_tema,energia,,ENV_NATURALGAS,English
+en_parole,energia,natural gas|oil|electricity|energy prices,,English
+en_gas,energia,natural gas|LNG|gas prices,,English
+en_petrolio,energia,crude oil|Brent|oil prices,,English
