@@ -24,6 +24,7 @@ Ultimo aggiornamento: 16/11/2026
 | 9 | Lista dei titoli | Proposta | 28 aziende da tre ETF iShares (10 difesa, 9 petrolio e gas, 9 utility), più Brent e STOXX Europe 600 |
 | 10 | Ricerche GDELT ("militare", "energia") | In corso | Da definire dopo i controlli sulla DOC API |
 | 11 | Allineamento dei calendari di borsa | Da decidere | Da scegliere in fase di pulizia |
+| 12 | Notizie GDELT: fonte, temi e costruzione delle serie | Proposta | GKG su BigQuery; difesa (Russia/Ucraina), energia e gas; volume relativo giornaliero in ora italiana |
 
 ---
 
@@ -165,4 +166,28 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 
 Le borse europee hanno festività diverse: in una tabella unica ci saranno giorni in cui alcuni titoli hanno il prezzo e altri no. Opzioni da valutare: tenere solo i giorni in cui tutte le borse sono aperte, oppure calcolare i rendimenti titolo per titolo e allinearli dopo. Da decidere insieme all'allineamento con le notizie GDELT.
 
+- **Deciso il / da:** –
+
+## 12. Notizie GDELT: fonte, temi e costruzione delle serie
+
+- **Stato:** Proposta (19/11/2026), da confermare con Luca
+- **Alternative considerate:**
+  - API DOC 2.0 con pause tra le richieste; download dei file grezzi della GKG (troppi file e troppo spazio).
+  - Difesa senza filtro geografico: scartata perché in una prova su gennaio 2021 il picco principale era l'assalto al Congresso USA (07/01/2021), non un evento europeo.
+  - Gas e petrolio come due serie separate nella query principale: scartato a favore di un unico tema energia più la serie gas aggiuntiva.
+  - Colonne V2 della GKG: scartate per il costo (vedi punto 7).
+- **Scelta proposta:**
+  1. **Fonte:** Global Knowledge Graph (GKG) su Google BigQuery invece dell'API DOC 2.0, che rispondeva continuamente con errori di rate limit. Query in `src/gdelt/`, dettagli nella data card (sezione 3).
+  2. **Difesa:** temi `ARMEDCONFLICT`/`MILITARY`, limitati agli articoli che citano Russia o Ucraina.
+  3. **Energia:** un unico tema gas + petrolio (`ENV_NATURALGAS`/`ENV_OIL`), senza filtro geografico, perché interessano anche le notizie sui prezzi che non citano il conflitto.
+  4. **Gas:** serie aggiuntiva solo `ENV_NATURALGAS`. Il TTF manca per il 2018–2020 (decisione 4), quindi nell'analisi principale questa serie è l'unico segnale specifico sul gas. Nell'analisi aggiuntiva 2021–2026 permette di confrontare le notizie sul gas con il prezzo del TTF.
+  5. **Variabili:** tono medio, deviazione standard, punteggio positivo e negativo, numero di articoli e volume relativo. Nelle analisi si usa il volume relativo.
+  6. **Giorni in ora italiana** (Europe/Rome), per allinearli alle borse europee.
+  7. **Colonne V1 (`Themes`, `Locations`) invece delle V2:** le V2 ripetono ogni menzione con la sua posizione nel testo e portavano la query oltre il terabyte gratuito (1,11 TB già sul solo 2019–2024). Per sapere se un articolo tratta un tema o cita un luogo le V1 sono sufficienti.
+  8. **Confronto esatto sui nomi dei temi** nella regex, per non includere temi più lunghi che contengono la stessa parola.
+  9. **Dati mancanti e copertura bassa:** i 17 giorni mancanti restano vuoti (non interpolati); i giorni con copertura bassa vengono segnalati con un flag ed esclusi dalle analisi principali, con un controllo di robustezza che li include.
+- **Motivazione:** la GKG su BigQuery permette di scaricare l'intero periodo con due query, senza limiti di richieste e restando nella quota gratuita. Il filtro geografico rende la serie difesa legata al conflitto in Ucraina; energia e gas restano senza filtro perché anche le notizie sui prezzi possono muovere i titoli. Il volume relativo corregge il cambiamento nel numero di fonti monitorate da GDELT negli anni (data card, sezione 3).
+- **Ancora da decidere:**
+  - come unire le notizie del weekend al primo giorno di borsa successivo (proposta: media pesata per numero di articoli);
+  - usare le notizie del giorno t-1 per prevedere il rendimento del giorno t, dato che con dati giornalieri non si possono separare le notizie uscite dopo la chiusura delle 17:30.
 - **Deciso il / da:** –

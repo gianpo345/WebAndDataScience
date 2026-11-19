@@ -67,15 +67,27 @@ Ultimo aggiornamento: 16/11/2026
 
 | Campo | Valore |
 |---|---|
-| Fonte | GDELT DOC 2.0 API |
-| Responsabile | Luca|
-| Query usate | – |
-| File prodotti | – |
-| Data del download | – |
-| Periodo | – |
+| Fonte | GDELT Global Knowledge Graph (GKG 2.1) tramite Google BigQuery, tabella pubblica `gdelt-bq.gdeltv2.gkg_partitioned` (modalità sandbox gratuita, 1 TB di dati elaborati al mese) |
+| Motivo del cambio di fonte | L'API DOC 2.0, prevista all'inizio, rispondeva continuamente con errori di rate limit |
+| Responsabile | Luca |
+| Query usate | `src/gdelt/query_difesa_energia.sql`, `src/gdelt/query_gas.sql` |
+| File prodotti | `data/raw/gdelt/gdelt_difesa_energia_2018_2026.csv`, `data/raw/gdelt/gdelt_gas_2018_2026.csv` |
+| Data del download | 19/11/2026 |
+| Periodo | 01/01/2018 – 31/10/2026 (3.209 giorni; 17 mancanti, vedi limiti) |
+| Frequenza | Giornaliera, tutti i giorni di calendario compresi i weekend. Giorni in ora italiana (Europe/Rome), convertiti dall'ora UTC di GDELT |
+| Colonne | `giorno`, `n_totale` e, per ogni tema (prefissi `dif_`, `en_`, `gas_`): `n_articoli`, `volume_relativo` (= articoli del tema / articoli totali del giorno), `tono_medio`, `tono_dev_std`, `tono_positivo`, `tono_negativo` |
+| Definizione dei temi | Difesa: tema `ARMEDCONFLICT` o `MILITARY` **e** Russia (`RS`) o Ucraina (`UP`) tra i luoghi citati (codici paese FIPS, non ISO). Energia: tema `ENV_NATURALGAS` o `ENV_OIL`, nessun filtro geografico. Gas: tema `ENV_NATURALGAS`, nessun filtro geografico |
+| Citazione | GDELT Project (gdeltproject.org) |
 
 ### Limiti e osservazioni
-- –
+- 19/11/2026: **giorni mancanti** dal 15/06/2025 al 01/07/2025 (17 giorni). Mancano anche nelle partizioni della tabella BigQuery: il buco è nella fonte, non nella query. I giorni restano vuoti, non vengono stimati.
+- 19/11/2026: **giorni con copertura bassa** (guasti di raccolta di GDELT): 16/10/2020, 31/10/2020, 07/11/2020, 08/11/2020, 13/11/2020, 14/11/2020, 15/11/2020, 15/08/2021, 11/11/2022, 22/03/2023. Criterio: `n_totale` minore di 0,5 volte (o maggiore di 1,8 volte) la mediana mobile di 15 giorni centrata. In quei giorni il tono è calcolato su pochi articoli (es. 14/11/2020: 14.380 articoli totali e 229 sulla difesa).
+- 19/11/2026: **il numero di fonti monitorate cambia negli anni** (media di `n_totale` circa 528 mila al giorno nel 2018, 275 mila nel 2022, 362 mila nel 2023): i conteggi assoluti non sono confrontabili tra anni, per questo si usa il volume relativo.
+- 19/11/2026: **la serie energia è dominata dal petrolio**: il 01/03/2022 il tema `ENV_OIL` compare in 14.719 articoli contro 4.208 di `ENV_NATURALGAS`.
+- 19/11/2026: **la serie gas include notizie non europee** (non c'è filtro geografico), per esempio il 14/09/2018 (esplosioni di gasdotti in Massachusetts, USA) è tra i giorni con tono più negativo.
+- 19/11/2026: **controlli di validità superati**. Gli articoli sulla difesa passano da circa 16–19 mila al giorno tra il 15 e il 21/02/2022 (13.568 domenica 20/02) a 64.501 il 24/02/2022, dopo un primo aumento il 22 e 23/02 (29.243 e 25.856). Il volume relativo massimo della difesa è il 27/02/2022 (22,7%). La serie gas ha un picco già il 22/02/2022 (5.420 articoli, blocco della certificazione del Nord Stream 2). `n_totale` è identico nei due file in tutti i 3.209 giorni.
+- 19/11/2026: **da approfondire**: a marzo 2026 il volume relativo di energia e gas raggiunge i valori più alti dell'intero periodo (gas 2,8% il 19/03/2026), sopra anche il 2022. Va verificato a quale evento corrisponde.
+- 19/11/2026: i nomi dei temi energetici sono stati verificati contando gli articoli del 01/03/2022.
 
 ---
 
