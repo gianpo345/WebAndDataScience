@@ -1,7 +1,7 @@
 # Data card – Progetto Web & Data Science
 
 Descrizione delle fonti di dati del progetto: cosa contengono, come sono state ottenute, quali limiti hanno.
-Ultimo aggiornamento: 16/11/2026
+Ultimo aggiornamento: 25/11/2026
 
 ---
 
@@ -95,15 +95,39 @@ Ultimo aggiornamento: 16/11/2026
 
 | Campo | Valore |
 |---|---|
-| Fonte | Eurostat, tramite la libreria Python `eurostat` |
+| Fonte | Eurostat, API di diffusione SDMX 2.1, tramite la libreria Python `eurostat` (versione 1.1.1) |
 | Responsabile | Luca (da confermare) |
-| Tabelle | `nrg_ti_gas`, `nrg_ind_id`, `nrg_bal_c` |
-| File prodotti | – |
-| Data del download | – |
-| Anno di riferimento | 2021 |
+| Script di download | `src/eurostat/scarica_eurostat.py` |
+| Notebook di esplorazione | `notebooks/03_esplorazione_eurostat.ipynb` |
+| Data del download | 25/11/2026 |
+| Paesi | I 9 paesi della colonna `paese` di `config/tickers.csv` (AT, DE, ES, FR, IT, NO, PL, SE, UK; codici Eurostat, Regno Unito = UK) più la media UE (`EU27_2020`) |
+| Periodo scaricato | Dal 2018 all'ultimo anno disponibile: 2024 (`nrg_cb_gas` fino al 2025, `nrg_ind_idogas` fino al 2020) |
+| Frequenza | **Annuale** |
+| Anno di riferimento per l'esposizione | 2021, l'ultimo anno prima dell'invasione (decisione 12); 2019 per il Regno Unito |
+| Citazione | Eurostat, energy statistics (codici delle tabelle qui sotto), estrazione del 25/11/2026 |
+
+### Tabelle e file
+
+File in `data/raw/eurostat/<codice>_2026-11-25.csv`: una riga per combinazione di dimensioni, una colonna per anno (formato restituito dalla libreria, colonna dei paesi rinominata da `geo\TIME_PERIOD` a `geo`).
+
+| Tabella | Contenuto | Filtri applicati | Righe | Uso |
+|---|---|---|---|---|
+| `nrg_ti_gas` | Importazioni di gas per paese di provenienza (`partner`) | Tutti i partner; `siec` G3000 (gas naturale) e G3200 (GNL, già incluso in G3000); unità `MIO_M3` e `TJ_GCV` | 6.672 | Gas russo (`RU`), totale (`TOTAL`), non specificato (`NSP`) |
+| `nrg_cb_gas` | Bilancio del gas | `siec` G3000; voci `IPRD` (produzione), `IMP`, `EXP`, `STK_CHG` (scorte), `IC_CAL` e `IC_OBS` (consumo interno calcolato e osservato) | 120 | Consumo di gas (`IC_CAL`) in `TJ_GCV`, stessa unità delle importazioni |
+| `nrg_ind_id` | Dipendenza dalle importazioni (%) = importazioni nette / energia disponibile | Tutte le 13 fonti | 130 | Dipendenza totale (`TOTAL`) e dal gas (`G3000`) |
+| `nrg_bal_c` | Bilancio energetico completo | Unità `TJ`; voci `PPRD`, `IMP`, `EXP`, `GIC` (consumo interno lordo), `GAE`; 9 fonti principali (totale, carbone, petrolio, gas, rinnovabili, nucleare, elettricità, calore, rifiuti) | 447 | Peso del gas nel mix (`GIC` gas / `GIC` totale) |
+| `nrg_ind_idogas` | Quota russa sulle importazioni già calcolata da Eurostat | Partner `RU` (la tabella non ha `EU27_2020`) | 9 | Solo controllo, copre 2018–2020 |
 
 ### Limiti e osservazioni
-- –
+- 25/11/2026: **Regno Unito** coperto solo per il 2018–2019 in tutte le tabelle (dopo la Brexit non invia più i dati). Per l'esposizione si usa il 2019. La **Norvegia** è coperta (Spazio economico europeo).
+- 25/11/2026: **unità di misura del gas diverse**. `nrg_ti_gas` e `nrg_cb_gas` usano il potere calorifico superiore (`TJ_GCV`), `nrg_bal_c` l'inferiore (`TJ`). Lo stesso gas vale tra 1,09 e 1,17 volte di più in GCV (quasi sempre circa 1,11). Le quote si calcolano sempre tra valori nella stessa unità: importazioni / consumo da `nrg_cb_gas`, gas / totale da `nrg_bal_c`.
+- 25/11/2026: **Austria**: tutto il gas importato (2018–2024) è registrato come provenienza non specificata (`NSP`), quindi la quota russa risulta 0%, il che è falso. Contando il non specificato come russo si ottiene il 51% del consumo nel 2021 ma il 123% nel 2019: l'Austria è un paese di transito (hub di Baumgarten) e importa più di quanto consuma. Il motivo dello 0% è il segreto statistico: Statistik Austria non pubblica le importazioni di gas per paese di origine (§ 19, comma 2, legge federale sulla statistica).
+- 25/11/2026: **valore usato per l'Austria (decisione 12): 80% del consumo di gas**, da fonte nazionale. Fonte: Ministero federale austriaco per la protezione del clima e l'energia (BMK), risposta della ministra Leonore Gewessler all'interrogazione parlamentare 9538/J, documento 9362/AB XXVII. GP del 24/03/2022, pagina 4 (https://www.parlament.gv.at/dokument/XXVII/AB/9362/imfname_1433616.pdf). Il testo stima che "über 80 Prozent des in Österreich verbrauchten Erdgases aus Russland stammen": è una quota sul **consumo**, riferita agli anni prima del 2022 (consumo medio 2016–2020 di 8,6 miliardi di m³, coperto per quasi il 90% da importazioni). È una stima basata su ipotesi del ministero, non una misura, e "oltre l'80%" è un limite inferiore. Conferma indipendente: secondo E-Control, a febbraio 2022 il gas russo era il 79% delle **importazioni** austriache (ORF, 21/11/2022, https://orf.at/stories/3294634/). Il documento del ministero "Ausstieg aus russischem Erdgas in Österreich" non è più raggiungibile (errore 404 dopo il cambio di nome del ministero, 25/11/2026).
+- 25/11/2026: **Germania**: provenienza non specificata pari al 46% delle importazioni nel 2018–2019 e al 14% nel 2021. La quota russa (60% del consumo nel 2021) è un limite inferiore.
+- 25/11/2026: **Norvegia**: il gas russo è l'80% delle importazioni del 2021, ma le importazioni sono minime (2% del consumo). La Norvegia è un esportatore netto (dipendenza dalle importazioni −622% in totale, −1.963% per il gas). Per questo l'indicatore si calcola sul consumo, non sulle importazioni.
+- 25/11/2026: **dati rivisti**. La tabella pronta `nrg_ind_idogas` coincide quasi con la nostra quota sulle importazioni nette per Germania, Italia e Austria, ma è più alta per Polonia (69,6% contro 59,6% nel 2020) e Svezia (27,6% contro 13,9%). L'ordine dei paesi è lo stesso (Spearman 0,98). Eurostat rivede i dati: conta la data del download.
+- 25/11/2026: **controllo di validità superato**. Dal 2022 le importazioni dalla Russia crollano in tutti i paesi: Germania dal 60% del consumo (2021) al 32% (2022) e a 0% dal 2023; Polonia da 47% a 0% nel 2023.
+- 25/11/2026: la quota di gas russo è una caratteristica del **paese della sede**, non dell'azienda (vedi decisione 12, limiti).
 
 ---
 

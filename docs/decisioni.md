@@ -7,7 +7,7 @@ Ogni decisione ha uno stato:
 - **In corso**: richiede ancora lavoro o informazioni.
 - **Da decidere**: problema individuato, la scelta va fatta più avanti.
 
-Ultimo aggiornamento: 16/11/2026
+Ultimo aggiornamento: 25/11/2026
 
 ## Riepilogo
 
@@ -24,6 +24,7 @@ Ultimo aggiornamento: 16/11/2026
 | 9 | Lista dei titoli | Proposta | 28 aziende da tre ETF iShares (10 difesa, 9 petrolio e gas, 9 utility), più Brent e STOXX Europe 600 |
 | 10 | Notizie GDELT: fonte, temi e costruzione delle serie | Decisa | GKG su BigQuery; difesa (Russia/Ucraina), energia e gas; volume relativo giornaliero in ora italiana |
 | 11 | Allineamento dei calendari di borsa | Da decidere | Da scegliere in fase di pulizia |
+| 12 | Esposizione dei paesi al gas russo (Eurostat) | Proposta | Quota di gas russo sul consumo di gas nel 2021 (Regno Unito: 2019); due gruppi divisi alla mediana; Austria 80% da fonte nazionale (ministero austriaco) |
 
 ---
 
@@ -182,4 +183,30 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 
 Le borse europee hanno festività diverse: in una tabella unica ci saranno giorni in cui alcuni titoli hanno il prezzo e altri no. Opzioni da valutare: tenere solo i giorni in cui tutte le borse sono aperte, oppure calcolare i rendimenti titolo per titolo e allinearli dopo. Da decidere insieme all'allineamento con le notizie GDELT.
 
+- **Deciso il / da:** –
+
+## 12. Esposizione dei paesi al gas russo (Eurostat)
+
+- **Stato:** Proposta (Luca, 25/11/2026), da confermare con Gianluca
+- **Problema:** per la parte 3 serve un solo numero per paese che dica quanto dipendeva dal gas russo prima della guerra, per dividere le aziende in due gruppi tramite la colonna `paese` di `config/tickers.csv`. I dati Eurostat sono annuali (2018–2024) e non entrano nella tabella giornaliera. Dati e controlli in `notebooks/03_esplorazione_eurostat.ipynb` e nella data card (sezione 4).
+- **Alternative considerate:**
+  - Quota russa sulle **importazioni** di gas (`nrg_ti_gas`, come previsto nel piano): scartata come misura principale perché fuorviante per chi importa poco. La Norvegia risulterebbe al 79,9% (2021), ma il gas russo è il 2,2% del suo consumo.
+  - Tabella già pronta `nrg_ind_idogas`: si ferma al 2020 e usa dati poi rivisti. Usata solo come controllo.
+  - Misurare l'esposizione nel 2022 o dopo: scartata, perché dal 2022 le importazioni russe crollano già per effetto della guerra (variabile influenzata dal trattamento).
+  - Media 2019–2021 invece del solo 2021: non necessaria, i gruppi sono identici usando il 2019 o il 2021 (Spearman 0,91 tra i due anni).
+- **Scelta proposta:**
+  1. **Indicatore principale:** gas importato dalla Russia / gas consumato nel paese nel **2021**, con entrambi i valori in `TJ_GCV` (`nrg_ti_gas` e `nrg_cb_gas`, voce `IC_CAL`). Non si divide per `nrg_bal_c`, che usa un'altra unità e gonfierebbe la quota di circa l'11%.
+  2. **Controllo di robustezza:** gas russo / tutta l'energia consumata = indicatore principale × peso del gas nel mix (`nrg_bal_c`, `GIC` gas / `GIC` totale). Si riportano anche la dipendenza dalle importazioni (`nrg_ind_id`) e la quota sulle sole importazioni.
+  3. **Gruppi:** alta esposizione se l'indicatore è sopra la mediana dei 9 paesi, bassa se è sotto. Con i valori attuali: **alta** Austria (80%, vedi punto 5), Germania (59,8%), Polonia (47,5%), Italia (38,2%); **bassa** Francia (25,9%), Svezia (11,1%), Spagna (9,5%), Regno Unito (4,0%, anno 2019), Norvegia (2,2%). La divisione è identica con l'indicatore sull'energia totale e con il 2019.
+  4. **Regno Unito:** si usa il 2019, ultimo anno disponibile su Eurostat. Il Regno Unito è il meno esposto o quasi con qualsiasi indicatore, quindi il gruppo non dipende da questa scelta.
+  5. **Austria:** Eurostat riporta tutto il gas importato come di provenienza non specificata (segreto statistico). Contare il non specificato come russo dà il 50,9% nel 2021 ma il 122,7% nel 2019 (paese di transito), quindi non è affidabile. Si usa l'**80%** del consumo di gas: stima del ministero austriaco dell'energia (risposta parlamentare 9362/AB del 24/03/2022, "oltre l'80%", anni prima del 2022), coerente con il 79% delle importazioni a febbraio 2022 calcolato da E-Control. Fonte completa nella data card, sezione 4. È una stima e non un dato dello stesso tipo degli altri paesi, ma l'Austria resta nel gruppo ad alta esposizione con qualsiasi valore sopra il 25,9% della Francia. Controllo di robustezza: ripetere l'analisi senza OMV.
+  6. **Germania:** si usa il valore Eurostat (59,8%), sapendo che è un limite inferiore (14% delle importazioni di provenienza non specificata).
+  7. **Aziende incluse:** analisi principale sulle **18 aziende dell'energia** (8 ad alta esposizione, 10 a bassa), perché il meccanismo è il costo e la disponibilità del gas. Le 10 aziende della difesa (3 alta, 7 bassa) entrano al massimo come confronto.
+- **Motivazione:** il consumo, e non le importazioni, misura quanto un paese ha bisogno del gas russo: tiene conto della produzione interna (Norvegia, Polonia) e del gas importato solo per essere rivenduto (Francia, Austria). Il 2021 è l'ultimo anno intero prima dell'invasione. Il fatto che i gruppi non cambino tra indicatori e anni diversi rende la scelta poco arbitraria.
+- **Limiti da dichiarare:**
+  - Il paese della sede è una semplificazione: ha senso per le utility e per Snam, che vendono soprattutto nel proprio paese, molto meno per Shell, BP, TotalEnergies ed Eni, che operano in tutto il mondo.
+  - Pochi paesi (9) e poche aziende per gruppo: i test hanno poca potenza statistica.
+  - Il gruppo a bassa esposizione è dominato dal Regno Unito (4 aziende dell'energia su 10).
+  - Gruppi e paesi coincidono in parte con le borse (Xetra, Milano), quindi una differenza tra gruppi può dipendere anche dal mercato nazionale.
+- **In sospeso:** confermare con Gianluca il punto 7.
 - **Deciso il / da:** –
