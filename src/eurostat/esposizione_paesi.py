@@ -6,9 +6,10 @@ le regole della decisione 12 (docs/decisioni.md):
 - indicatore principale: gas russo / gas consumato, entrambi in TJ_GCV (nrg_ti_gas, nrg_cb_gas);
 - controllo di robustezza: gas russo / tutta l'energia consumata (usa anche nrg_bal_c);
 - gruppi: alta esposizione sopra la mediana dei paesi, bassa sotto;
-- Austria: Eurostat riporta tutto il gas importato come "non specificato", quindi il valore
-  va preso da una fonte nazionale (AUSTRIA_QUOTA_RU_CONSUMO qui sotto). Finché manca,
-  si usa in via provvisoria la quota che conta come russo il gas non specificato.
+- Austria: Eurostat riporta tutto il gas importato come "non specificato", quindi si usa
+  l'80% del consumo da fonte nazionale (ministero austriaco BMK, 9362/AB XXVII. GP del
+  24/03/2022; costante AUSTRIA_QUOTA_RU_CONSUMO qui sotto). Con AUSTRIA_QUOTA_RU_CONSUMO = None
+  si userebbe invece, in via provvisoria, la quota che conta come russo il gas non specificato.
 
 Uso, dalla cartella principale del progetto:
     python src/eurostat/esposizione_paesi.py
