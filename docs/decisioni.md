@@ -23,8 +23,9 @@ Ultimo aggiornamento: 26/11/2026
 | 8 | Regole statistiche | Proposta | Alpha = 0,05; correzione di Holm per i test multipli |
 | 9 | Lista dei titoli | Proposta | 28 aziende da tre ETF iShares (10 difesa, 9 petrolio e gas, 9 utility), più Brent e STOXX Europe 600 |
 | 10 | Notizie GDELT: fonte, temi e costruzione delle serie | Decisa | GKG su BigQuery; difesa (Russia/Ucraina), energia e gas; volume relativo giornaliero in ora italiana |
-| 11 | Allineamento dei calendari di borsa | Proposta | Righe con volume 0 e prezzo invariato = borsa chiusa; due tabelle di rendimenti: per titolo (parti 1 e 3) e sui giorni comuni (parte 2); giorni senza STOXX esclusi dalle regressioni con il mercato |
+| 11 | Allineamento dei calendari di borsa | Decisa | Righe con volume 0 e prezzo invariato = borsa chiusa; due tabelle di rendimenti: per titolo (parti 1 e 3) e sui giorni comuni (parte 2); giorni senza STOXX esclusi dalle regressioni con il mercato |
 | 12 | Esposizione dei paesi al gas russo (Eurostat) | Decisa | Quota di gas russo sul consumo di gas nel 2021 (Regno Unito: 2019); due gruppi divisi alla mediana; Austria 80% da fonte nazionale (ministero austriaco); analisi sulle 18 aziende dell'energia, difesa come test placebo |
+| 13 | Allineamento delle notizie ai giorni di borsa | Decisa | Notizie sommate sul calendario di ogni titolo (dal giorno dopo il giorno di borsa precedente fino a t); giorni di calendario in ora italiana, senza taglio all'orario di chiusura; tabella unica notizie + rendimenti |
 
 ---
 
@@ -179,24 +180,24 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 
 ## 11. Allineamento dei calendari di borsa
 
-- **Stato:** Proposta (Gianluca, 26/11/2026), da confermare con Luca
+- **Stato:** Decisa (proposta da Gianluca il 26/11/2026, confermata da Luca il 26/11/2026)
 - **Problema:** le borse dei nostri titoli hanno festività diverse (9 paesi), e la serie `^STOXX` di Yahoo segue il calendario svizzero. Nei prezzi scaricati il 26/11/2026 (`data/raw/yahoo/riepilogo_2026-11-26.csv`) l'unione dei calendari ha 2.283 giorni, ma le 29 serie con storico completo (tutte tranne Hensoldt) sono aperte insieme solo in 2.046 giorni: in circa il 10% dei giorni manca almeno una serie. Nel giorno in cui una borsa riapre, il suo rendimento copre anche i giorni di chiusura, mentre quello delle borse rimaste aperte copre un solo giorno. Inoltre Yahoo inserisce righe finte nei giorni di chiusura di alcune borse (volume 0, prezzo copiato dal giorno prima): 36 per Orlen (festività polacche), 7 per OMV, da 0 a 3 per gli altri titoli.
 - **Alternative considerate:**
   - **A. Solo i giorni comuni:** si tengono i giorni in cui tutte le borse sono aperte e i rendimenti si calcolano dopo aver tolto gli altri giorni (così nel giorno di riapertura il rendimento copre lo stesso periodo per tutti i titoli). Tabella completa e coerente, ma si perde circa il 10% dei giorni.
   - **B. Calendario di ogni titolo:** ogni titolo usa i propri giorni di borsa, con valore mancante nei giorni di chiusura. Non si perdono dati, ma nei giorni di riapertura i titoli coprono periodi diversi e le correlazioni tra coppie diverse sono calcolate su giorni diversi (problema per la rete di correlazioni).
   - **C. Riempire i giorni di chiusura con il prezzo del giorno prima:** scartata, crea rendimenti pari a 0 inventati che abbassano correlazioni e volatilità (lo stesso difetto delle righe finte di Yahoo).
   - Per il mercato: sostituire `^STOXX` con l'ETF iShares sullo STOXX Europe 600 quotato su Xetra. Scartata: ha comunque i buchi del calendario tedesco e cambierebbe la decisione 2.
-- **Scelta proposta:**
+- **Scelta:**
   1. **Righe finte:** una riga con volume 0 e prezzo di chiusura uguale a quello del giorno prima vale come borsa chiusa (valore mancante). Servono entrambe le condizioni: lo STOXX ha giorni con volume 0 (il volume degli indici spesso non è riportato) ma prezzi veri.
   2. **Due tabelle di rendimenti:**
      - `rendimenti_titoli` (opzione B), per le **parti 1 e 3**, dove si studia un titolo alla volta (notizie e rendimenti, reazione al 24/02/2022): ogni titolo tiene tutti i suoi giorni di borsa.
      - `rendimenti_comuni` (opzione A), per la **parte 2** (rete di correlazioni), dove tutte le coppie di titoli devono essere misurate sugli stessi giorni.
   3. **Giorni senza STOXX** (44 giorni di borsa aperta a Parigi, festività svizzere): esclusi dalle regressioni con il mercato. Sono circa il 2% dei giorni, quasi tutti festività poco movimentate (24 e 31 dicembre, Ascensione, Pentecoste, 1° agosto).
-  4. **Notizie del fine settimana e dei giorni festivi:** da decidere con Luca quando si costruisce la tabella della parte 1 (soluzione abituale: assegnarle al primo giorno di borsa successivo).
+  4. **Notizie del fine settimana e dei giorni festivi:** assegnate al primo giorno di borsa successivo, con il calendario di ogni titolo: vedi decisione 13.
 - **Motivazione:** ogni analisi usa la tabella più adatta: le analisi su un titolo alla volta non buttano via dati, la rete confronta tutte le coppie sugli stessi giorni. La perdita di giorni dell'opzione A pesa solo dove serve davvero.
 - **Limiti da dichiarare:** nella tabella per titolo, i rendimenti dei giorni di riapertura coprono più di un giorno; nella tabella dei giorni comuni questo vale per tutti i titoli in circa l'11% dei giorni.
 - **Da verificare nei dati:** tre movimenti molto grandi, probabilmente veri ma da confermare con le notizie: Kongsberg −19% il 10/05/2022, Babcock +28% il 13/04/2021, Uniper −14% il 18/12/2023 (giorno del raggruppamento 1:20, registrato correttamente da Yahoo). BP non ha il prezzo del 27/02/2025, presente per gli altri titoli di Londra.
-- **Deciso il / da:** –
+- **Deciso il / da:** 26/11/2026 – Gianluca e Luca
 
 ## 12. Esposizione dei paesi al gas russo (Eurostat)
 
@@ -224,4 +225,28 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
   - Il gruppo a bassa esposizione è dominato dal Regno Unito (4 aziende dell'energia su 10).
   - Gruppi e paesi coincidono in parte con le borse (Xetra, Milano), quindi una differenza tra gruppi può dipendere anche dal mercato nazionale.
 - **In sospeso:** –
+- **Deciso il / da:** 26/11/2026 – Gianluca e Luca
+
+## 13. Allineamento delle notizie ai giorni di borsa
+
+- **Stato:** Decisa
+- **Problema:** le notizie GDELT sono giornaliere su tutti i giorni di calendario (decisione 10), i rendimenti solo sui giorni di borsa, e ogni titolo ha il proprio calendario (decisione 11, tabella `rendimenti_titoli`). Bisogna decidere a quale giorno di borsa assegnare le notizie del fine settimana e delle festività, come sommarle, e se tenere conto dell'orario di chiusura delle borse.
+- **Alternative considerate:**
+  - Un calendario unico per tutti i titoli (dal lunedì al venerdì, oppure i giorni comuni): scartato, perché nella parte 1 ogni titolo usa il proprio calendario. Dopo una festività polacca, per esempio, il rendimento di Orlen copre più giorni di quello di Eni, e le notizie devono coprire lo stesso periodo.
+  - Giorno di notizie dalle 17:30 del giorno prima alle 17:30 del giorno stesso (orario di chiusura delle borse europee): scartato. Richiede di rifare le query su BigQuery con l'ora e complica la spiegazione; l'effetto delle notizie uscite dopo la chiusura si studia già confrontando il tono di t con il rendimento di t+1.
+  - Media delle quote giornaliere nel fine settimana: scartata, perché darebbe lo stesso peso a una domenica con pochi articoli e a un lunedì con molti.
+  - Notizie e rendimenti in due file separati: scartato a favore di una tabella unica, più comoda per la parte 1.
+- **Scelta:**
+  1. **Finestra di notizie:** al giorno di borsa t di un titolo vanno le notizie dei giorni di calendario dal giorno dopo il suo giorno di borsa precedente fino a t compreso. Il lunedì riceve sabato, domenica e lunedì; dopo una festività della sua borsa riceve anche i giorni di chiusura. È lo stesso periodo coperto dal rendimento di quel giorno nella tabella `rendimenti_titoli`.
+  2. **Orario:** i giorni GDELT restano giorni di calendario in ora italiana (decisione 10), senza taglio all'orario di chiusura. Tutte le nostre borse chiudono verso le 17:30 ora italiana (Londra alle 16:30 locali), quindi le notizie della sera di t possono muovere solo il rendimento di t+1: per questo nella parte 1 si confronta il tono di t sia con il rendimento di t sia con quello di t+1.
+  3. **Come si sommano i valori nella finestra:** articoli sommati; volume relativo = articoli del tema sommati / articoli totali sommati; tono medio, positivo e negativo = media pesata per il numero di articoli del tema in ogni giorno. La deviazione standard del tono non si può ricombinare in modo esatto dai valori giornalieri e non viene riportata.
+  4. **Giorni mancanti:** se tutti i giorni della finestra sono mancanti le notizie restano vuote; se lo è solo una parte si calcolano sui giorni presenti, con il flag `finestra_parziale`. Contano come mancanti anche i giorni prima del 01/01/2018 (il rendimento del 02/01/2018 parte dal 29/12/2017).
+  5. **Copertura bassa:** se nella finestra c'è un giorno con copertura bassa, il giorno di borsa ha il flag `copertura_bassa`. Come nella decisione 10, queste righe sono escluse dalle analisi principali e incluse in un controllo di robustezza.
+  6. **Tabella unica:** `data/processed/notizie_rendimenti.csv` (script `src/gdelt/allinea_gdelt.py`), una riga per giorno di borsa e titolo (28 aziende e Brent), con rendimento, rendimento dello STOXX Europe 600 dello stesso giorno (`rend_mercato`, vuoto nei giorni senza STOXX, decisione 11 punto 3), notizie della finestra e colonne `n_giorni_finestra`, `giorni_mancanti`, `finestra_parziale`, `copertura_bassa`. Il rendimento del giorno dopo non è nella tabella: lo spostamento si fa nell'analisi.
+- **Motivazione:** notizie e rendimenti misurano sempre lo stesso periodo, per ogni titolo e con le festività della sua borsa. La somma come rapporto tra somme mantiene il significato del volume relativo (quota degli articoli) anche nelle finestre di più giorni.
+- **Verifiche (26/11/2026, `notebooks/04_eda_gdelt.ipynb`):** 64.231 righe, 29 serie; finestre di 1 giorno nel 79% delle righe, di 3 giorni nel 19%, fino a 7 giorni (Pasqua 2019 a Oslo). Controllo a mano: per Eni il lunedì 28/02/2022 somma 26, 27 e 28 febbraio (152.654 articoli sulla difesa, volume relativo 20,1%). 316 righe con notizie vuote (buco del 2025), 57 con finestra parziale, 232 con copertura bassa, 1.029 senza rendimento dello STOXX.
+- **Limiti da dichiarare:**
+  - Il lunedì somma tre giorni e nel fine settimana la composizione delle notizie è diversa (più difesa, meno energia): nella parte 1 va controllato con `n_giorni_finestra` o con una variabile per il lunedì.
+  - Le notizie sono uguali per tutti i titoli nello stesso giorno: titoli della stessa borsa non sono osservazioni indipendenti.
+  - Le notizie della sera di t sono nella finestra di t anche se possono muovere solo t+1.
 - **Deciso il / da:** 26/11/2026 – Gianluca e Luca

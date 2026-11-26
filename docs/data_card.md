@@ -81,6 +81,8 @@ Ultimo aggiornamento: 26/11/2026
 | Responsabile | Luca |
 | Query usate | `src/gdelt/query_difesa_energia.sql`, `src/gdelt/query_gas.sql` |
 | File prodotti | `data/raw/gdelt/gdelt_difesa_energia_2018_2026.csv`, `data/raw/gdelt/gdelt_gas_2018_2026.csv` |
+| Script di pulizia e allineamento | `src/gdelt/pulisci_gdelt.py` → `data/interim/gdelt_giornaliero.csv` (una riga per giorno di calendario, 3.226 giorni, flag `mancante` e `copertura_bassa`); `src/gdelt/allinea_gdelt.py` → `data/processed/notizie_rendimenti.csv` (notizie sommate sui giorni di borsa di ogni titolo e unite ai rendimenti, decisione 13) |
+| Notebook di esplorazione | `notebooks/04_eda_gdelt.ipynb` |
 | Data del download | 19/11/2026 |
 | Periodo | 01/01/2018 – 31/10/2026 (3.209 giorni; 17 mancanti, vedi limiti) |
 | Frequenza | Giornaliera, tutti i giorni di calendario compresi i weekend. Giorni in ora italiana (Europe/Rome), convertiti dall'ora UTC di GDELT |
@@ -95,7 +97,11 @@ Ultimo aggiornamento: 26/11/2026
 - 19/11/2026: **la serie energia è dominata dal petrolio**: il 01/03/2022 il tema `ENV_OIL` compare in 14.719 articoli contro 4.208 di `ENV_NATURALGAS`.
 - 19/11/2026: **la serie gas include notizie non europee** (non c'è filtro geografico), per esempio il 14/09/2018 (esplosioni di gasdotti in Massachusetts, USA) è tra i giorni con tono più negativo.
 - 19/11/2026: **controlli di validità superati**. Gli articoli sulla difesa passano da circa 16–19 mila al giorno tra il 15 e il 21/02/2022 (13.568 domenica 20/02) a 64.501 il 24/02/2022, dopo un primo aumento il 22 e 23/02 (29.243 e 25.856). Il volume relativo massimo della difesa è il 27/02/2022 (22,7%). La serie gas ha un picco già il 22/02/2022 (5.420 articoli, blocco della certificazione del Nord Stream 2). `n_totale` è identico nei due file in tutti i 3.209 giorni.
-- 19/11/2026: **da approfondire**: a marzo 2026 il volume relativo di energia e gas raggiunge i valori più alti dell'intero periodo (gas 2,8% il 19/03/2026), sopra anche il 2022. Va verificato a quale evento corrisponde.
+- 26/11/2026: **picco di marzo 2026 spiegato**: il volume relativo di energia e gas raggiunge i valori più alti dell'intero periodo (energia 10,2% il 09/03/2026, gas 2,8% il 19/03/2026), sopra anche il 2022, con tono molto negativo. Corrisponde alla guerra con l'Iran: chiusura di fatto dello stretto di Hormuz, stop della produzione di GNL in Qatar, gas TTF verso 70 €/MWh e petrolio oltre 100 dollari al barile (S&P Global Commodity Insights, 09/03/2026; Bloomberg, 03/03/2026). È un secondo shock energetico nel periodo "dopo", non legato alla Russia: da dichiarare nelle analisi prima/dopo sull'energia, con un controllo che esclude il 2026.
+- 26/11/2026: **flag ricalcolati dallo script** `pulisci_gdelt.py`: la regola della copertura bassa ritrova esattamente i 10 giorni elencati sopra; i 17 giorni mancanti sono righe vuote con flag `mancante`.
+- 26/11/2026: **controllo sul tono della difesa**: il 24/02/2022 è il giorno con il tono più negativo tra fine gennaio e fine marzo 2022 (−3,81); la media del mese dopo l'invasione (−3,19) è circa una deviazione standard sotto la media 2018–2021 (−2,67). Il tono era già molto negativo dal 18 al 21/02/2022, e reagisce meno del volume.
+- 26/11/2026: **fine settimana**: GDELT raccoglie circa il 40% di articoli in meno; in proporzione si parla più di difesa (3,7–3,9% contro 3,3–3,5%) e meno di energia e gas.
+- 26/11/2026: **distribuzioni e autocorrelazione**: il volume relativo è molto asimmetrico (asimmetria 2,5–2,9, 0,5–1,4 dopo il logaritmo) e molto persistente (correlazione con il giorno prima 0,84–0,96); il tono meno (0,70–0,78). Volume di energia e di gas correlati (Spearman 0,68).
 - 19/11/2026: i nomi dei temi energetici sono stati verificati contando gli articoli del 01/03/2022.
 
 ---
