@@ -7,7 +7,7 @@ Ogni decisione ha uno stato:
 - **In corso**: richiede ancora lavoro o informazioni.
 - **Da decidere**: problema individuato, la scelta va fatta più avanti.
 
-Ultimo aggiornamento: 25/11/2026
+Ultimo aggiornamento: 26/11/2026
 
 ## Riepilogo
 
@@ -23,8 +23,8 @@ Ultimo aggiornamento: 25/11/2026
 | 8 | Regole statistiche | Proposta | Alpha = 0,05; correzione di Holm per i test multipli |
 | 9 | Lista dei titoli | Proposta | 28 aziende da tre ETF iShares (10 difesa, 9 petrolio e gas, 9 utility), più Brent e STOXX Europe 600 |
 | 10 | Notizie GDELT: fonte, temi e costruzione delle serie | Decisa | GKG su BigQuery; difesa (Russia/Ucraina), energia e gas; volume relativo giornaliero in ora italiana |
-| 11 | Allineamento dei calendari di borsa | Da decidere | Da scegliere in fase di pulizia |
-| 12 | Esposizione dei paesi al gas russo (Eurostat) | Proposta | Quota di gas russo sul consumo di gas nel 2021 (Regno Unito: 2019); due gruppi divisi alla mediana; Austria 80% da fonte nazionale (ministero austriaco) |
+| 11 | Allineamento dei calendari di borsa | Proposta | Righe con volume 0 e prezzo invariato = borsa chiusa; due tabelle di rendimenti: per titolo (parti 1 e 3) e sui giorni comuni (parte 2); giorni senza STOXX esclusi dalle regressioni con il mercato |
+| 12 | Esposizione dei paesi al gas russo (Eurostat) | Decisa | Quota di gas russo sul consumo di gas nel 2021 (Regno Unito: 2019); due gruppi divisi alla mediana; Austria 80% da fonte nazionale (ministero austriaco); analisi sulle 18 aziende dell'energia, difesa come test placebo |
 
 ---
 
@@ -179,15 +179,28 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 
 ## 11. Allineamento dei calendari di borsa
 
-- **Stato:** Da decidere (fase 3, pulizia), Gianluca e Luca
-
-Le borse europee hanno festività diverse: in una tabella unica ci saranno giorni in cui alcuni titoli hanno il prezzo e altri no. Opzioni da valutare: tenere solo i giorni in cui tutte le borse sono aperte, oppure calcolare i rendimenti titolo per titolo e allinearli dopo. Da decidere insieme all'allineamento con le notizie GDELT.
-
+- **Stato:** Proposta (Gianluca, 26/11/2026), da confermare con Luca
+- **Problema:** le borse dei nostri titoli hanno festività diverse (9 paesi), e la serie `^STOXX` di Yahoo segue il calendario svizzero. Nei prezzi scaricati il 26/11/2026 (`data/raw/yahoo/riepilogo_2026-11-26.csv`) l'unione dei calendari ha 2.283 giorni, ma le 29 serie con storico completo (tutte tranne Hensoldt) sono aperte insieme solo in 2.046 giorni: in circa il 10% dei giorni manca almeno una serie. Nel giorno in cui una borsa riapre, il suo rendimento copre anche i giorni di chiusura, mentre quello delle borse rimaste aperte copre un solo giorno. Inoltre Yahoo inserisce righe finte nei giorni di chiusura di alcune borse (volume 0, prezzo copiato dal giorno prima): 36 per Orlen (festività polacche), 7 per OMV, da 0 a 3 per gli altri titoli.
+- **Alternative considerate:**
+  - **A. Solo i giorni comuni:** si tengono i giorni in cui tutte le borse sono aperte e i rendimenti si calcolano dopo aver tolto gli altri giorni (così nel giorno di riapertura il rendimento copre lo stesso periodo per tutti i titoli). Tabella completa e coerente, ma si perde circa il 10% dei giorni.
+  - **B. Calendario di ogni titolo:** ogni titolo usa i propri giorni di borsa, con valore mancante nei giorni di chiusura. Non si perdono dati, ma nei giorni di riapertura i titoli coprono periodi diversi e le correlazioni tra coppie diverse sono calcolate su giorni diversi (problema per la rete di correlazioni).
+  - **C. Riempire i giorni di chiusura con il prezzo del giorno prima:** scartata, crea rendimenti pari a 0 inventati che abbassano correlazioni e volatilità (lo stesso difetto delle righe finte di Yahoo).
+  - Per il mercato: sostituire `^STOXX` con l'ETF iShares sullo STOXX Europe 600 quotato su Xetra. Scartata: ha comunque i buchi del calendario tedesco e cambierebbe la decisione 2.
+- **Scelta proposta:**
+  1. **Righe finte:** una riga con volume 0 e prezzo di chiusura uguale a quello del giorno prima vale come borsa chiusa (valore mancante). Servono entrambe le condizioni: lo STOXX ha giorni con volume 0 (il volume degli indici spesso non è riportato) ma prezzi veri.
+  2. **Due tabelle di rendimenti:**
+     - `rendimenti_titoli` (opzione B), per le **parti 1 e 3**, dove si studia un titolo alla volta (notizie e rendimenti, reazione al 24/02/2022): ogni titolo tiene tutti i suoi giorni di borsa.
+     - `rendimenti_comuni` (opzione A), per la **parte 2** (rete di correlazioni), dove tutte le coppie di titoli devono essere misurate sugli stessi giorni.
+  3. **Giorni senza STOXX** (44 giorni di borsa aperta a Parigi, festività svizzere): esclusi dalle regressioni con il mercato. Sono circa il 2% dei giorni, quasi tutti festività poco movimentate (24 e 31 dicembre, Ascensione, Pentecoste, 1° agosto).
+  4. **Notizie del fine settimana e dei giorni festivi:** da decidere con Luca quando si costruisce la tabella della parte 1 (soluzione abituale: assegnarle al primo giorno di borsa successivo).
+- **Motivazione:** ogni analisi usa la tabella più adatta: le analisi su un titolo alla volta non buttano via dati, la rete confronta tutte le coppie sugli stessi giorni. La perdita di giorni dell'opzione A pesa solo dove serve davvero.
+- **Limiti da dichiarare:** nella tabella per titolo, i rendimenti dei giorni di riapertura coprono più di un giorno; nella tabella dei giorni comuni questo vale per tutti i titoli in circa l'11% dei giorni.
+- **Da verificare nei dati:** tre movimenti molto grandi, probabilmente veri ma da confermare con le notizie: Kongsberg −19% il 10/05/2022, Babcock +28% il 13/04/2021, Uniper −14% il 18/12/2023 (giorno del raggruppamento 1:20, registrato correttamente da Yahoo). BP non ha il prezzo del 27/02/2025, presente per gli altri titoli di Londra.
 - **Deciso il / da:** –
 
 ## 12. Esposizione dei paesi al gas russo (Eurostat)
 
-- **Stato:** Proposta (Luca, 25/11/2026), da confermare con Gianluca
+- **Stato:** Decisa (proposta da Luca il 25/11/2026, confermata da Gianluca il 26/11/2026)
 - **Problema:** per la parte 3 serve un solo numero per paese che dica quanto dipendeva dal gas russo prima della guerra, per dividere le aziende in due gruppi tramite la colonna `paese` di `config/tickers.csv`. I dati Eurostat sono annuali (2018–2024) e non entrano nella tabella giornaliera. Dati e controlli in `notebooks/03_esplorazione_eurostat.ipynb` e nella data card (sezione 4).
 - **Alternative considerate:**
   - Quota russa sulle **importazioni** di gas (`nrg_ti_gas`, come previsto nel piano): scartata come misura principale perché fuorviante per chi importa poco. La Norvegia risulterebbe al 79,9% (2021), ma il gas russo è il 2,2% del suo consumo.
@@ -198,15 +211,17 @@ Le borse europee hanno festività diverse: in una tabella unica ci saranno giorn
   1. **Indicatore principale:** gas importato dalla Russia / gas consumato nel paese nel **2021**, con entrambi i valori in `TJ_GCV` (`nrg_ti_gas` e `nrg_cb_gas`, voce `IC_CAL`). Non si divide per `nrg_bal_c`, che usa un'altra unità e gonfierebbe la quota di circa l'11%.
   2. **Controllo di robustezza:** gas russo / tutta l'energia consumata = indicatore principale × peso del gas nel mix (`nrg_bal_c`, `GIC` gas / `GIC` totale). Si riportano anche la dipendenza dalle importazioni (`nrg_ind_id`) e la quota sulle sole importazioni.
   3. **Gruppi:** alta esposizione se l'indicatore è sopra la mediana dei 9 paesi, bassa se è sotto. Con i valori attuali: **alta** Austria (80%, vedi punto 5), Germania (59,8%), Polonia (47,5%), Italia (38,2%); **bassa** Francia (25,9%), Svezia (11,1%), Spagna (9,5%), Regno Unito (4,0%, anno 2019), Norvegia (2,2%). La divisione è identica con l'indicatore sull'energia totale e con il 2019.
+     - **Attenzione:** con 9 paesi la mediana è il valore del 5° paese, cioè la Francia, sia con l'indicatore principale (25,9%) sia con quello sull'energia totale (3,9%). La Francia è nel gruppo "bassa" solo per la regola "pari alla mediana = bassa", quindi il fatto che i gruppi coincidano tra i due indicatori non dice nulla sulla Francia.
+     - **Controlli di robustezza sulla soglia:** (a) ripetere l'analisi senza la Francia (TotalEnergies, Engie); (b) usare la quota come variabile continua invece dei due gruppi (reazione di ogni azienda confrontata con la quota del suo paese), così non serve nessuna soglia.
   4. **Regno Unito:** si usa il 2019, ultimo anno disponibile su Eurostat. Il Regno Unito è il meno esposto o quasi con qualsiasi indicatore, quindi il gruppo non dipende da questa scelta.
   5. **Austria:** Eurostat riporta tutto il gas importato come di provenienza non specificata (segreto statistico). Contare il non specificato come russo dà il 50,9% nel 2021 ma il 122,7% nel 2019 (paese di transito), quindi non è affidabile. Si usa l'**80%** del consumo di gas: stima del ministero austriaco dell'energia (risposta parlamentare 9362/AB del 24/03/2022, "oltre l'80%", anni prima del 2022), coerente con il 79% delle importazioni a febbraio 2022 calcolato da E-Control. Fonte completa nella data card, sezione 4. È una stima e non un dato dello stesso tipo degli altri paesi, ma l'Austria resta nel gruppo ad alta esposizione con qualsiasi valore sopra il 25,9% della Francia. Controllo di robustezza: ripetere l'analisi senza OMV.
   6. **Germania:** si usa il valore Eurostat (59,8%), sapendo che è un limite inferiore (14% delle importazioni di provenienza non specificata).
-  7. **Aziende incluse:** analisi principale sulle **18 aziende dell'energia** (8 ad alta esposizione, 10 a bassa), perché il meccanismo è il costo e la disponibilità del gas. Le 10 aziende della difesa (3 alta, 7 bassa) entrano al massimo come confronto.
+  7. **Aziende incluse:** analisi principale sulle **18 aziende dell'energia** (8 ad alta esposizione, 10 a bassa), perché il meccanismo è il costo e la disponibilità del gas. Le 10 aziende della difesa (3 alta, 7 bassa) servono come **test placebo**: per loro il meccanismo del gas non c'è, quindi tra i due gruppi non ci si aspetta nessuna differenza. Se una differenza compare anche nella difesa, vuol dire che la differenza trovata nell'energia può dipendere dal paese o dalla borsa e non dal gas. Limite: con 3 aziende contro 7 il test ha pochissima potenza, quindi l'assenza di differenze è un indizio debole e non una prova.
 - **Motivazione:** il consumo, e non le importazioni, misura quanto un paese ha bisogno del gas russo: tiene conto della produzione interna (Norvegia, Polonia) e del gas importato solo per essere rivenduto (Francia, Austria). Il 2021 è l'ultimo anno intero prima dell'invasione. Il fatto che i gruppi non cambino tra indicatori e anni diversi rende la scelta poco arbitraria.
 - **Limiti da dichiarare:**
   - Il paese della sede è una semplificazione: ha senso per le utility e per Snam, che vendono soprattutto nel proprio paese, molto meno per Shell, BP, TotalEnergies ed Eni, che operano in tutto il mondo.
   - Pochi paesi (9) e poche aziende per gruppo: i test hanno poca potenza statistica.
   - Il gruppo a bassa esposizione è dominato dal Regno Unito (4 aziende dell'energia su 10).
   - Gruppi e paesi coincidono in parte con le borse (Xetra, Milano), quindi una differenza tra gruppi può dipendere anche dal mercato nazionale.
-- **In sospeso:** confermare con Gianluca il punto 7.
-- **Deciso il / da:** –
+- **In sospeso:** –
+- **Deciso il / da:** 26/11/2026 – Gianluca e Luca
