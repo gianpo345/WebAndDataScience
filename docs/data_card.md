@@ -1,7 +1,7 @@
 # Data card – Progetto Web & Data Science
 
 Descrizione delle fonti di dati del progetto: cosa contengono, come sono state ottenute, quali limiti hanno.
-Ultimo aggiornamento: 25/11/2026
+Ultimo aggiornamento: 26/11/2026
 
 ---
 
@@ -11,33 +11,42 @@ Ultimo aggiornamento: 25/11/2026
 |---|---|
 | Fonte | Yahoo Finance, tramite la libreria Python `yfinance` (API non ufficiale) |
 | Responsabile | Gianluca |
-| Script di download | `src/scarica_prezzi.py` (da scrivere) |
-| File prodotti | `data/raw/yahoo/prezzi_AAAA-MM-GG.parquet` |
-| Data del download | – |
-| Periodo richiesto | 01/01/2018 – 31/10/2026 |
+| Script | `src/yahoo/scarica_prezzi.py` (download), `src/yahoo/calcola_rendimenti.py` (pulizia e rendimenti) |
+| File grezzi | `data/raw/yahoo/<ticker>_<data>.csv` (un file per ticker; `^` e `=` diventano `_`), più `riepilogo_<data>.csv` |
+| File derivati | `data/interim/prezzi_puliti.csv`; `data/processed/rendimenti_titoli.csv` e `rendimenti_comuni.csv` (decisione 11) |
+| Data del download | 26/11/2026 |
+| Periodo scaricato | 15/12/2017 – 30/10/2026 (il 31/10/2026 è sabato). I prezzi di dicembre 2017 servono solo per il primo rendimento: i rendimenti partono dal 02/01/2018 (decisione 1) |
 | Frequenza | Giornaliera (giorni di borsa) |
-| Variabili | Open, High, Low, Close (corretti per dividendi e split), Volume, Dividends, Stock Splits |
-| Unità | Valuta della borsa di ogni titolo (EUR, GBp = pence, SEK, NOK, PLN); Brent in USD |
-| Versione della libreria | – |
+| Variabili | Open, High, Low, Close (corretti per dividendi e split, `auto_adjust=True`), Volume, Dividends, Stock Splits |
+| Unità | Valuta della borsa di ogni titolo (EUR, GBp = pence, SEK, NOK, PLN); Brent in USD. I rendimenti logaritmici non dipendono dalla valuta |
+| Versione della libreria | `yfinance` 1.8.0 |
 | Condizioni d'uso | Uso di ricerca; i file grezzi non vanno ridistribuiti |
 
 ### Verifica dello storico (16/11/2026)
 - 30 ticker in `config/tickers.csv` (28 azioni, Brent, STOXX Europe 600), controllati sul periodo 01/01/2017–31/10/2026.
 - Tutti partono il 2 o 3 gennaio 2017 (il 2 gennaio 2017 Londra era chiusa), tranne `HAG.DE` (25/09/2020).
-- Giorni di borsa per mercato: Parigi 2517, Madrid 2514, Xetra 2499, Milano e Varsavia 2497, Londra 2484, Vienna 2481, Brent 2474, Stoccolma 2471, STOXX Europe 600 2469, Oslo 2468.
+
+### Controllo di qualità (download del 26/11/2026)
+- **Completezza:** 30 ticker su 30 scaricati, nessun prezzo di chiusura mancante, nessuna data doppia, nessuna riga nel fine settimana. Le date sono salvate senza ora e fuso orario (giorno locale della borsa).
+- **Regola del 90% (decisione 6):** sull'unione dei calendari dal 2018 (2.282 giorni) tutti i titoli hanno almeno il 96,6% dei giorni (minimo Orlen), tranne `HAG.DE` (68,1%), che resta solo nelle analisi del "dopo".
+- **Giorni di borsa (rendimenti 2018–2026):** Parigi 2.259–2.261, Madrid 2.258, Xetra e Milano 2.242–2.243, Londra 2.231–2.232, Brent e Vienna 2.223, STOXX 2.218, Stoccolma 2.216, Oslo 2.215, Varsavia 2.205.
+- **Righe finte con volume 0:** Yahoo inserisce nei giorni di chiusura righe con volume 0 e il prezzo del giorno prima. Regola (decisione 11): volume 0 e prezzo invariato = borsa chiusa. Righe tolte: 36 per `PKN.WA` (festività polacche, compreso il 02/01/2018), 7 per `OMV.VI`, da 1 a 3 per altri 15 titoli. Lo STOXX ha giorni con volume 0 ma prezzi veri (il volume degli indici spesso non è riportato): non vengono tolti.
+- **STOXX Europe 600 (`^STOXX`):** mancano 44 giorni in cui Parigi è aperta, che coincidono con festività svizzere (2 gennaio, Ascensione, lunedì di Pentecoste, 1° agosto, 24 e 31 dicembre). Esclusi dalle regressioni con il mercato (decisione 11).
+- **`BP.L`:** manca il 27/02/2025, presente per gli altri titoli di Londra.
+- **Rendimenti oltre ±20%:** 30 casi in tutto. Quasi tutti sono eventi noti: crollo COVID (9 e 12 marzo 2020), Brent il 21/04/2020 (petrolio a prezzo negativo negli USA), Rheinmetall e Hensoldt il 28/02/2022 (riarmo tedesco), 11 casi di Uniper nel 2022–2023 (salvataggio e nazionalizzazione). Da verificare con le notizie:
+  - `KOG.OL` (Kongsberg): −19% il 10/05/2022, −20% il 30/10/2025 e il 15/04/2026. Possibile scorporo di una divisione non corretto da Yahoo (Yahoo corregge dividendi e frazionamenti, non sempre gli scorpori): in quel caso il calo sarebbe finto.
+  - `BAB.L` (Babcock): +28% il 13/04/2021, con volume circa 6 volte la media.
+- **`SHEL.L` (Shell):** fino al 31/01/2022 esistevano due tipi di azioni (A e B). Nessun salto di prezzo intorno all'unificazione: la serie è continua. Cambia solo il livello del volume (non usato nelle analisi).
+- **Uniper:** il codice `UN01.DE` non è più disponibile ("possibly delisted") dopo il raggruppamento azionario 1:20 e il cambio di ISIN (da DE000UNSE018 a DE000UNSE026) del 18/12/2023. Si usa `UN0.DE`: storico completo dal 2017, con il raggruppamento registrato da Yahoo (`Stock Splits` = 0,05) e i prezzi precedenti già corretti. Il 18/12/2023 il prezzo scende di circa il 14% durante la giornata (apertura in linea con il giorno prima), calo visibile anche alla borsa di Francoforte: da verificare con le notizie. Dal 2022 lo Stato tedesco possiede oltre il 99% delle azioni (flottante minimo).
 
 ### Limiti e osservazioni
 - 16/11/2026: per `TTF=F` Yahoo dichiara come inizio il 23/10/2017, ma sito e API restituiscono un solo giorno di dati. Il TTF non viene preso da questa fonte.
 - `HAG.DE` (Hensoldt): quotata solo dal 25/09/2020.
-- `SHEL.L` (Shell): storico dal 29/08/1996, ma fino a gennaio 2022 esistevano due tipi di azioni (A e B). Da verificare nell'EDA che non ci sia un salto.
-- `^STOXX` (STOXX Europe 600): disponibile dal 26/04/2004. `BZ=F` (Brent): dal 30/07/2007.
-- Le date arrivano con il fuso orario della borsa: va tolto mantenendo il giorno locale.
-- I prezzi corretti cambiano nel tempo (ogni nuovo dividendo li ricalcola): conta la data del download.
-- Calendari diversi: ogni borsa ha le sue festività, quindi unendo i titoli in una tabella si creano valori mancanti (decisione 11).
-- `BP.L` ha 2483 giorni contro i 2484 degli altri titoli di Londra: manca un giorno, da individuare.
-- Uniper: il codice `UN01.DE` non è più disponibile ("possibly delisted") dopo il raggruppamento azionario 1:20 e il cambio di ISIN (da DE000UNSE018 a DE000UNSE026) del 18/12/2023. Si usa `UN0.DE`: storico completo, con i prezzi precedenti al 18/12/2023 già moltiplicati per 20. Il 18/12/2023 il prezzo scende da 78,40 a 67,58 € (circa −14%), calo visibile anche alla borsa di Francoforte: da verificare. Dal 2022 lo Stato tedesco possiede oltre il 99% delle azioni (flottante minimo).
+- `^STOXX` (STOXX Europe 600): disponibile dal 26/04/2004. `BZ=F` (Brent): dal 30/07/2007, contratto a scadenza più vicina.
+- I prezzi corretti cambiano nel tempo (ogni nuovo dividendo li ricalcola): conta la data del download. Per questo i file grezzi si condividono su Drive e non si riscaricano.
+- Calendari diversi: ogni borsa ha le sue festività, quindi unendo i titoli in una tabella si creano valori mancanti (decisione 11). Nel giorno di riapertura il rendimento copre anche i giorni di chiusura.
 - Quotazioni secondarie poco scambiate: per esempio `UNPRF` (Uniper fuori borsa USA, in dollari) ha volume nullo quasi ogni giorno e prezzi fermi per giorni. Si usa sempre la borsa principale del titolo.
-- I codici possono cambiare per operazioni societarie, e un codice vecchio o sbagliato restituisce una tabella vuota senza errore. Va sempre controllato che ogni ticker restituisca dati.
+- I codici possono cambiare per operazioni societarie, e un codice vecchio o sbagliato restituisce una tabella vuota senza errore. Per questo `scarica_prezzi.py` segnala nel riepilogo i ticker senza dati.
 
 ---
 

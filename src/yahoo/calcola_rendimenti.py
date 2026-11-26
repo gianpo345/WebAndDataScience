@@ -1,6 +1,8 @@
 """Pulisce i prezzi scaricati da Yahoo Finance e calcola i rendimenti logaritmici giornalieri.
 
 Legge i file grezzi di data/raw/yahoo/ (scaricati da scarica_prezzi.py) e applica:
+- decisione 1: i rendimenti partono dal 01/01/2018 (i prezzi di dicembre 2017 servono solo
+  per calcolare il primo rendimento);
 - decisione 3: rendimenti logaritmici, r_t = ln(P_t / P_t-1), su prezzi già corretti
   per dividendi e frazionamenti;
 - decisione 11: le righe con volume 0 e prezzo uguale al giorno prima sono giorni di borsa
@@ -27,6 +29,8 @@ CARTELLA_RAW = RADICE / "data" / "raw" / "yahoo"
 FILE_PREZZI = RADICE / "data" / "interim" / "prezzi_puliti.csv"
 FILE_TITOLI = RADICE / "data" / "processed" / "rendimenti_titoli.csv"
 FILE_COMUNI = RADICE / "data" / "processed" / "rendimenti_comuni.csv"
+
+INIZIO_ANALISI = "2018-01-01"  # primo giorno del periodo di analisi (decisione 1)
 
 
 def leggi_prezzi():
@@ -113,8 +117,11 @@ def main():
     prezzi, completi = leggi_prezzi()
     print(f"\nprezzi: {len(prezzi)} giorni (unione dei calendari), {prezzi.shape[1]} serie")
 
-    titoli = rendimenti_per_titolo(prezzi)
-    comuni = rendimenti_giorni_comuni(prezzi, completi)
+    # I rendimenti si calcolano sui prezzi da dicembre 2017 e solo DOPO si tagliano al periodo
+    # di analisi: così il rendimento del 2 gennaio 2018 esiste (usa il prezzo di fine 2017).
+    # .loc[INIZIO_ANALISI:] tiene le righe dalla data indicata in poi.
+    titoli = rendimenti_per_titolo(prezzi).loc[INIZIO_ANALISI:]
+    comuni = rendimenti_giorni_comuni(prezzi, completi).loc[INIZIO_ANALISI:]
 
     for percorso, tabella in [(FILE_PREZZI, prezzi), (FILE_TITOLI, titoli), (FILE_COMUNI, comuni)]:
         percorso.parent.mkdir(parents=True, exist_ok=True)
@@ -123,8 +130,8 @@ def main():
 
     controlla("rendimenti_titoli", titoli)
     controlla("rendimenti_comuni", comuni)
-    print(f"\ngiorni comuni persi rispetto all'unione: {len(prezzi) - len(comuni) - 1} "
-          f"({(len(prezzi) - len(comuni) - 1) / len(prezzi):.1%})")
+    persi = len(titoli) - len(comuni)
+    print(f"\ngiorni comuni persi rispetto all'unione dei calendari: {persi} ({persi / len(titoli):.1%})")
 
 
 if __name__ == "__main__":

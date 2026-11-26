@@ -4,7 +4,8 @@ Serve a tutte e tre le parti dell'analisi: dai prezzi si calcoleranno poi i rend
 logaritmici (decisione 3), in uno script separato di pulizia.
 
 Regole applicate (docs/decisioni.md):
-- periodo dal 01/01/2018 al 31/10/2026 (decisione 1);
+- periodo dal 01/01/2018 al 31/10/2026 (decisione 1); il download parte dal 15/12/2017 per
+  avere il prezzo del giorno prima del primo giorno di borsa del 2018 (serve per il primo rendimento);
 - prezzi corretti per dividendi e frazionamenti, auto_adjust=True (decisione 3);
 - un file per titolo, senza nessuna modifica ai dati: la pulizia (calendari, valori mancanti)
   si fa dopo (decisione 11), così il file grezzo resta sempre uguale a quello scaricato.
@@ -42,7 +43,11 @@ RADICE = Path(__file__).resolve().parents[2]
 CARTELLA = RADICE / "data" / "raw" / "yahoo"
 OGGI = date.today().isoformat()  # per esempio "2026-11-26"
 
-INIZIO = "2018-01-01"
+# Il periodo di analisi parte il 01/01/2018 (decisione 1), ma scarichiamo da metà dicembre 2017:
+# per calcolare il rendimento del 2 gennaio 2018 serve il prezzo dell'ultimo giorno di borsa
+# del 2017. Qualche giorno in più copre anche le borse chiuse a fine dicembre.
+# I rendimenti prima del 2018 vengono poi tolti in calcola_rendimenti.py.
+INIZIO = "2017-12-15"
 # In yfinance la data "end" è ESCLUSA: per avere anche il 31/10/2026 bisogna scrivere il 1° novembre.
 FINE_ESCLUSA = "2026-11-01"
 
@@ -50,7 +55,7 @@ PAUSA_SECONDI = 2  # pausa tra due richieste, per non farsi bloccare da Yahoo
 TENTATIVI = 3      # quante volte riprovare un titolo se Yahoo non risponde
 
 # Un titolo ha lo "storico completo" se il primo giorno scaricato cade entro questa data
-# (il 01/01/2018 è festivo e le borse riaprono il 2 gennaio, quindi lasciamo qualche giorno).
+# (cioè se ha prezzi da prima dell'inizio del periodo di analisi).
 LIMITE_INIZIO_COMPLETO = date(2018, 1, 10)
 
 
