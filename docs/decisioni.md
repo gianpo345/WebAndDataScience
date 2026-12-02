@@ -7,7 +7,7 @@ Ogni decisione ha uno stato:
 - **In corso**: richiede ancora lavoro o informazioni.
 - **Da decidere**: problema individuato, la scelta va fatta più avanti.
 
-Ultimo aggiornamento: 26/11/2026
+Ultimo aggiornamento: 02/12/2026
 
 ## Riepilogo
 
@@ -20,12 +20,13 @@ Ultimo aggiornamento: 26/11/2026
 | 5 | Data spartiacque e finestra di transizione | Proposta | 24/02/2022; esclusi gennaio e febbraio 2022 dal confronto prima/dopo |
 | 6 | Titoli con storico incompleto | Proposta | Almeno il 90% dei giorni di borsa nel periodo considerato |
 | 7 | Shock COVID | Proposta | Controllo di robustezza escludendo febbraio–maggio 2020 |
-| 8 | Regole statistiche | Proposta | Alpha = 0,05; correzione di Holm per i test multipli |
+| 8 | Regole statistiche | Proposta | Alpha = 0,05; Holm per i test per titolo (parti 1 e 3), Benjamini-Hochberg per le coppie della rete (parte 2) |
 | 9 | Lista dei titoli | Proposta | 28 aziende da tre ETF iShares (10 difesa, 9 petrolio e gas, 9 utility), più Brent e STOXX Europe 600 |
 | 10 | Notizie GDELT: fonte, temi e costruzione delle serie | Decisa | GKG su BigQuery; difesa (Russia/Ucraina), energia e gas; volume relativo giornaliero in ora italiana |
 | 11 | Allineamento dei calendari di borsa | Decisa | Righe con volume 0 e prezzo invariato = borsa chiusa; due tabelle di rendimenti: per titolo (parti 1 e 3) e sui giorni comuni (parte 2); giorni senza STOXX esclusi dalle regressioni con il mercato |
 | 12 | Esposizione dei paesi al gas russo (Eurostat) | Decisa | Quota di gas russo sul consumo di gas nel 2021 (Regno Unito: 2019); due gruppi divisi alla mediana; Austria 80% da fonte nazionale (ministero austriaco); analisi sulle 18 aziende dell'energia, difesa come test placebo |
 | 13 | Allineamento delle notizie ai giorni di borsa | Decisa | Notizie sommate sul calendario di ogni titolo (dal giorno dopo il giorno di borsa precedente fino a t); giorni di calendario in ora italiana, senza taglio all'orario di chiusura; tabella unica notizie + rendimenti |
+| 14 | Misura di correlazione per la rete | Proposta | Pearson sui rendimenti logaritmici nell'analisi principale; Spearman come controllo di robustezza |
 
 ---
 
@@ -100,9 +101,13 @@ Ultimo aggiornamento: 26/11/2026
 ## 8. Regole statistiche
 
 - **Stato:** Proposta, da confermare con Luca
-- **Alternative considerate:** correzione di Bonferroni (più severa); nessuna correzione.
-- **Scelta proposta:** livello di significatività alpha = 0,05, fissato prima di fare i test. Correzione di Holm quando si fanno molti test insieme (molti titoli e molte ricerche). Si riportano sempre anche la dimensione dell'effetto e l'intervallo di confidenza.
-- **Motivazione:** come indicato nelle slide di EDA, alpha va scelto prima dei test, per non adattarlo ai risultati. Con molti test, alcuni risultati "significativi" uscirebbero per puro caso: la correzione lo evita. Holm offre la stessa garanzia di Bonferroni scartando meno risultati veri.
+- **Alternative considerate:** correzione di Bonferroni (più severa); nessuna correzione; la stessa correzione per tutte le analisi.
+- **Scelta proposta:** livello di significatività alpha = 0,05, fissato prima di fare i test. Quando si fanno molti test insieme si usa una correzione che dipende dal numero di test:
+  - **Holm** per i test per titolo (parti 1 e 3, circa 28 test, uno per azienda);
+  - **Benjamini-Hochberg** per i test sulle coppie della rete (parte 2, centinaia di test: 378 coppie con 28 nodi).
+  Si riportano sempre anche la dimensione dell'effetto e l'intervallo di confidenza.
+- **Motivazione:** come indicato nelle slide di EDA, alpha va scelto prima dei test, per non adattarlo ai risultati. Con molti test, alcuni risultati "significativi" uscirebbero per puro caso: la correzione lo evita. Holm controlla la probabilità di avere anche un solo falso positivo, con la stessa garanzia di Bonferroni ma scartando meno risultati veri: va bene con una trentina di test. Benjamini-Hochberg controlla invece la quota attesa di falsi positivi tra i risultati significativi (al massimo il 5%): con centinaia di test Holm è troppo severo e la rete resterebbe quasi vuota.
+- **Nota (02/12/2026):** il testo precedente indicava Holm per tutti i test; non era stato aggiornato dopo l'accordo sulle due correzioni.
 - **Deciso il / da:** –
 
 ## 9. Lista dei titoli
@@ -250,3 +255,16 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
   - Le notizie sono uguali per tutti i titoli nello stesso giorno: titoli della stessa borsa non sono osservazioni indipendenti.
   - Le notizie della sera di t sono nella finestra di t anche se possono muovere solo t+1.
 - **Deciso il / da:** 26/11/2026 – Gianluca e Luca
+
+## 14. Misura di correlazione per la rete
+
+- **Stato:** Proposta (Gianluca, 02/12/2026), da confermare con Luca
+- **Problema:** la rete della parte 2 si costruisce dalle correlazioni tra i rendimenti giornalieri dei nodi (27 o 28 aziende e Brent). Bisogna scegliere come misurare la correlazione.
+- **Alternative considerate:**
+  - **Pearson:** misura quanto due serie si muovono insieme in modo lineare. È la misura standard per le reti finanziarie, e il p-value si ricava direttamente da r e dal numero di giorni n (serve per Benjamini-Hochberg, decisione 8). Limite: pochi giorni estremi pesano molto (crollo COVID, Brent il 21/04/2020, Uniper nel 2022–2023).
+  - **Spearman:** è la correlazione di Pearson calcolata sulle posizioni in classifica (rank) dei rendimenti invece che sui valori, quindi un giorno estremo conta come un giorno qualsiasi in cima o in fondo alla classifica. Più robusta agli estremi, ma meno usata per le reti e misura una cosa un po' diversa (relazione monotona, non lineare).
+  - Correlazioni "ripulite" dal mercato (parziali rispetto allo STOXX Europe 600): rimandate, sono una possibile analisi successiva.
+- **Scelta proposta:** correlazione di **Pearson** sui rendimenti logaritmici giornalieri, sui giorni comuni (decisione 11), nell'analisi principale. **Spearman** come controllo di robustezza: le stesse matrici e le stesse medie per gruppo calcolate con Spearman. Script `src/rete/calcola_correlazioni.py`, risultati in `data/processed/correlazioni/`, confronto in `notebooks/05_correlazioni.ipynb`.
+- **Motivazione:** Pearson è la scelta più comune e più semplice da spiegare e da testare. Se le conclusioni con Spearman sono le stesse, i risultati non dipendono da pochi giorni estremi.
+- **Verifica (02/12/2026):** le medie per gruppo con Pearson e con Spearman vanno sempre nella stessa direzione tra prima e dopo (vedi notebook 05). Difesa-energia: Pearson da 0,335 a 0,101, Spearman da 0,263 a 0,110.
+- **Deciso il / da:** –
