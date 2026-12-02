@@ -15,7 +15,8 @@ Due tipi di rete (decisione 15):
   (decisione 8, alpha = 0,05) ed è positiva.
 
 Periodi (decisioni 5, 6, 7): prima, dopo_confronto (stessi 28 nodi del prima), dopo_completa
-(con Hensoldt, per le analisi del solo dopo), prima_senza_covid (controllo di robustezza).
+(con Hensoldt, per le analisi del solo dopo), prima_senza_covid (controllo di robustezza),
+dopo_senza_2026 (controllo senza lo shock iraniano di marzo 2026, data card).
 
 Uso, dalla cartella principale del progetto (dopo calcola_correlazioni.py):
     python src/rete/costruisci_rete.py
@@ -49,7 +50,7 @@ RADICE = Path(__file__).resolve().parents[2]
 CARTELLA_CORR = RADICE / "data" / "processed" / "correlazioni"
 CARTELLA_OUT = RADICE / "data" / "processed" / "rete"
 
-PERIODI = ["prima", "dopo_confronto", "dopo_completa", "prima_senza_covid"]
+PERIODI = ["prima", "dopo_confronto", "dopo_completa", "prima_senza_covid", "dopo_senza_2026"]
 METODI = ["pearson", "spearman"]
 ALPHA = 0.05          # decisione 8
 DENSITA = 0.25        # rete principale (decisione 15)
@@ -72,15 +73,22 @@ def distanza(rho):
 
 
 def tabella_coppie(metodo, periodo, n_giorni):
+    """Legge la matrice <metodo>_<periodo> e restituisce la tabella delle coppie (vedi coppie_da_matrice)."""
+    m = pd.read_csv(CARTELLA_CORR / f"{metodo}_{periodo}.csv", index_col=0)
+    return coppie_da_matrice(m, n_giorni[periodo])
+
+
+def coppie_da_matrice(m, n):
     """Una riga per ogni coppia di nodi, con correlazione, distanza, p-value e p_bh.
+
+    m = matrice di correlazione, n = numero di giorni usati per calcolarla.
+    Separata dalla lettura del file perché la riusa anche rete_ttf.py (punto 5).
 
     Test: "la correlazione è diversa da 0?". La statistica t = r * sqrt((n-2) / (1-r^2)) segue
     una t di Student con n-2 gradi di libertà se la vera correlazione è 0. Per Spearman si usa la
     stessa formula (è l'approssimazione usata anche da scipy). Benjamini-Hochberg si applica
     separatamente alle coppie di ogni matrice.
     """
-    m = pd.read_csv(CARTELLA_CORR / f"{metodo}_{periodo}.csv", index_col=0)
-    n = n_giorni[periodo]
     # triu_indices(k, 1): posizioni (i, j) sopra la diagonale, cioè ogni coppia una volta sola
     i, j = np.triu_indices(len(m), k=1)
     r = m.to_numpy()[i, j]
@@ -144,14 +152,26 @@ def costruisci_soglia(nodi, coppie, soglia=None, densita=None):
     return aggiungi_archi(grafo_vuoto(nodi, coppie), scelti)
 
 
+def posizione_gruppo(gruppo, ordine=ORDINE_GRUPPI):
+    """Posizione di un gruppo nell'ordine dei gruppi; i gruppi non previsti (es. "gas") vanno in fondo."""
+    return ordine.index(gruppo) if gruppo in ordine else len(ordine)
+
+
 def coppia_gruppi(g, a, b):
     """Nome della coppia di gruppi di un arco, sempre nello stesso ordine (es. difesa-utility)."""
-    ga, gb = sorted([g.nodes[a]["gruppo"], g.nodes[b]["gruppo"]], key=ORDINE_GRUPPI.index)
+    ga, gb = sorted([g.nodes[a]["gruppo"], g.nodes[b]["gruppo"]], key=posizione_gruppo)
     return f"{ga}-{gb}"
 
 
-def descrivi_rete(g, tipo):
-    """Misure descrittive di una rete (niente comunità né centralità)."""
+def descrivi_rete(g, tipo, gruppi=ORDINE_GRUPPI, vicini_di=None):
+    """Misure descrittive di una rete (niente comunità né centralità).
+
+    gruppi: i gruppi per cui contare gli archi (per la rete con il TTF si aggiunge "gas");
+    vicini_di: per l'MST, i nodi di cui elencare i vicini, come {nome colonna: ticker}
+    (di default Brent e Snam).
+    """
+    if vicini_di is None:
+        vicini_di = {"brent": "BZ=F", "snam": "SRG.MI"}
     nome = lambda t: g.nodes[t]["nome"]  # funzione di una riga: dal ticker al nome dell'azienda
     gradi = dict(g.degree())  # grado = numero di archi di ogni nodo
     grado_max = max(gradi.values())
@@ -177,15 +197,15 @@ def descrivi_rete(g, tipo):
         "elenco_difesa_energia": "; ".join(f"{nome(a)}-{nome(b)}" for a, b in difesa_energia),
     }
     # Una colonna per ogni coppia di gruppi possibile (0 se non ci sono archi di quel tipo)
-    for i, g1 in enumerate(ORDINE_GRUPPI):  # enumerate dà (posizione, valore), come un for con indice
-        for g2 in ORDINE_GRUPPI[i:]:
+    for i, g1 in enumerate(gruppi):  # enumerate dà (posizione, valore), come un for con indice
+        for g2 in gruppi[i:]:
             riga[f"archi_{g1}-{g2}"] = int(per_gruppi.get(f"{g1}-{g2}", 0))
     if tipo == "mst":
         # Lunghezza dell'albero: somma delle distanze. Più è corta, più i titoli sono vicini
         # (correlati) tra loro nel complesso.
         riga["lunghezza"] = round(g.size(weight="distanza"), 3)
-        riga["vicini_brent"] = ", ".join(nome(t) for t in g.neighbors("BZ=F"))
-        riga["vicini_snam"] = ", ".join(nome(t) for t in g.neighbors("SRG.MI"))
+        for chiave, ticker in vicini_di.items():
+            riga[f"vicini_{chiave}"] = ", ".join(nome(t) for t in g.neighbors(ticker))
         deboli = [(a, b, c) for a, b, c in g.edges(data="correlazione") if c < SOGLIA_DEBOLE]
         riga["n_archi_deboli"] = len(deboli)
         riga["archi_deboli"] = "; ".join(f"{nome(a)}-{nome(b)} ({c:.2f})" for a, b, c in deboli)
@@ -297,6 +317,9 @@ def main():
         (("mst", "pearson", "prima"), ("mst", "pearson", "dopo_confronto")),
         (("densita", "pearson", "prima"), ("densita", "pearson", "prima_senza_covid")),
         (("densita", "pearson", "prima"), ("densita", "pearson", "dopo_confronto")),
+        # controllo senza il 2026 (aggiunto per il punto 3): righe in fondo alla tabella
+        (("mst", "pearson", "dopo_confronto"), ("mst", "pearson", "dopo_senza_2026")),
+        (("densita", "pearson", "dopo_confronto"), ("densita", "pearson", "dopo_senza_2026")),
     ]
     stabilita = pd.DataFrame([
         {"rete_1": "_".join(a), "rete_2": "_".join(b), **archi_in_comune(reti[a], reti[b])}

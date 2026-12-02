@@ -28,6 +28,9 @@ Ultimo aggiornamento: 02/12/2026
 | 13 | Allineamento delle notizie ai giorni di borsa | Decisa | Notizie sommate sul calendario di ogni titolo (dal giorno dopo il giorno di borsa precedente fino a t); giorni di calendario in ora italiana, senza taglio all'orario di chiusura; tabella unica notizie + rendimenti |
 | 14 | Misura di correlazione per la rete | Proposta | Pearson sui rendimenti logaritmici nell'analisi principale; Spearman come controllo di robustezza |
 | 15 | Costruzione della rete di correlazioni | Proposta | MST (distanza di Mantegna) per descrivere la struttura; rete a densità fissa 0,25 (archi significativi dopo BH e positivi) come rete principale; soglia fissa 0,40 come controllo |
+| 16 | Rilevamento delle comunità | Proposta | Louvain (risoluzione 1, 100 semi) sulla rete a densità 0,25 e sulla rete completa pesata; confronto con i settori tramite modularità e Adjusted Rand Index |
+| 17 | Misure dei titoli ponte | Proposta | Betweenness (peso = distanza) sugli MST e sulle reti a densità 0,25, non sulla rete completa; forza verso l'altro settore; coefficiente di partecipazione; test z di Fisher sulle coppie con Benjamini-Hochberg |
+| 18 | Rete con il gas TTF | Proposta | 2021 contro 03/2022–03/2026 (più controllo fino al 31/12/2025); 30 nodi con Hensoldt e TTF; giorni comuni con STOXX e TTF; stesso metodo dei punti 1–4 |
 
 ---
 
@@ -71,6 +74,7 @@ Ultimo aggiornamento: 02/12/2026
   - **Analisi aggiuntiva con il gas:** dal 04/01/2021 al 31/03/2026 con il dataset Zenodo. "Prima" = 04/01/2021 – 31/12/2021; "dopo" = 01/03/2022 – 31/03/2026.
 - **Motivazione:** nessuna fonte gratuita fornisce il TTF giornaliero dal 2018. Il dataset Zenodo ha superato i controlli di qualità: 1.318 giorni di borsa, nessun valore mancante o duplicato, unico salto anomalo a Pasqua 2024 (mercato chiuso), massimo di 339,20 €/MWh il 26/08/2022, coincidente con il massimo storico noto.
 - **Limite da dichiarare:** il prezzo del gas sale già nella seconda metà del 2021, quindi il "prima" dell'analisi aggiuntiva non è un periodo tranquillo, e il confronto potrebbe sottostimare il cambiamento.
+- **Nota (02/12/2026):** le scelte di dettaglio dell'analisi aggiuntiva (periodi, nodi, allineamento dei calendari, cambi di contratto) sono nella decisione 18.
 - **In sospeso:** chiedere ai docenti alla revisione del 18/11 se il Politecnico ha accesso a una fonte professionale per i prezzi del TTF.
 - **Deciso il / da:** 16/11/2026 – Gianluca e Luca
 
@@ -287,4 +291,61 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 - **Motivazione:** la densità 0,25 è il valore in cui il dopo ha solo legami almeno moderati (r ≥ 0,40) e un solo nodo isolato (Uniper); con densità più basse nel prima si isolano 5 o più titoli, con densità più alte il dopo dovrebbe includere legami deboli (fino a r = 0,26). La soglia fissa 0,40 mostra invece l'effetto "tutto più correlato" del prima.
 - **Verifica (02/12/2026, `notebooks/06_rete.ipynb`):** archi difesa–energia nella rete principale da 22 a 0, archi dentro la difesa da 9 a 34. Nel dopo tre componenti separate (difesa; petrolio e gas + Brent; utility + Snam) più Uniper isolato. MST: tra Pearson e Spearman restano uguali dal 67% al 75% degli archi, tra prima e prima senza COVID il 74%, tra prima e dopo il 41%.
 - **Limiti da dichiarare:** il test sulle correlazioni assume giorni indipendenti (i p-value veri sono un po' più grandi); la scelta della densità resta in parte arbitraria; nel prima la rete principale ha 4 nodi isolati (Kongsberg, Babcock, QinetiQ, Orlen) e nel dopo uno (Uniper).
+- **Deciso il / da:** –
+
+## 16. Rilevamento delle comunità
+
+- **Stato:** Proposta (Gianluca, 02/12/2026), da confermare con Luca
+- **Problema:** per rispondere a "i settori restano separati?" serve un metodo che divida i nodi in gruppi guardando solo la rete, da confrontare poi con i settori (gli "attributi noti dei nodi" delle slide di Network Science).
+- **Alternative considerate:**
+  - Solo la rete a densità 0,25 (decisione 15): nel dopo è già divisa in componenti separate, quindi Louvain le ritrova per forza e la modularità è alta per costruzione.
+  - Solo la rete completa pesata: nessuna soglia decide al posto di Louvain, ma tutte le correlazioni sono positive (le azioni seguono il mercato) e la modularità è bassa.
+  - Altri algoritmi delle slide (rimozione dei ponti, label propagation, stochastic block model): non usati; Louvain è quello presentato a lezione per la massimizzazione della modularità.
+- **Scelta proposta:**
+  1. **Louvain** (`networkx.community.louvain_communities`, peso = correlazione, risoluzione 1) su tre reti: A) densità 0,25 (principale), B) rete completa pesata con tutte le correlazioni positive (Pearson in tutti i periodi, Spearman per prima e dopo_confronto), C) soglia fissa 0,40 (controllo). Periodi: prima, dopo_confronto, dopo_completa, prima_senza_covid, dopo_senza_2026.
+  2. **100 semi** per ogni rete: si tiene la partizione con la modularità più alta (calcolata con la stessa risoluzione usata da Louvain) e si misura la stabilità (partizioni distinte, matrice di co-assegnazione). La modularità nei risultati è sempre calcolata con risoluzione 1.
+  3. **Sensibilità alla risoluzione** 0,8 e 1,2 sulle reti A e B di prima e dopo_confronto.
+  4. **Confronto con i settori:** modularità della partizione per settore (difesa / petrolio e gas con il Brent / utility) e della variante con Snam tra le utility; Adjusted Rand Index (scritto a mano, senza scikit-learn); tabella comunità × settore; nodi fuori settore. I nodi isolati sono comunità di un solo nodo.
+  5. Si confrontano modularità di partizioni diverse sulla stessa rete, e prima/dopo solo con lo stesso tipo di rete; non tra tipi di rete diversi.
+- **Motivazione:** A e B hanno difetti opposti; se danno la stessa risposta, la conclusione non dipende dalla soglia. 100 semi e due risoluzioni in più verificano che il risultato non sia dovuto al caso o alla scelta del parametro.
+- **Verifica (02/12/2026, `notebooks/07_comunita.ipynb`):** nel dopo Louvain ritrova i tre settori con Snam tra le utility in tutte le varianti (ARI 0,94–1,00; modularità della rete completa 0,345, uguale a quella dei settori con Snam utility). Nel prima la difesa grande sta con i petroliferi (rete A) o in una comunità mista difesa + petrolio (rete B), ma il risultato cambia con Spearman, senza COVID e con risoluzione 1,2: la separazione nel prima è debole. Modularità della rete completa da 0,087 a 0,345. Con risoluzione 1 i 100 semi danno sempre la stessa partizione.
+- **Limiti da dichiarare:** la modularità della rete A nel dopo è alta anche per costruzione (componenti separate); con 28 nodi le comunità sono poche e grandi; Snam è classificata tra petrolio e gas ma si comporta come una utility.
+- **Deciso il / da:** –
+
+## 17. Misure dei titoli ponte
+
+- **Stato:** Proposta (Gianluca, 02/12/2026), da confermare con Luca
+- **Problema:** per rispondere a "ci sono titoli che collegano difesa ed energia?" servono misure di "ponte" che funzionino sia con le reti a soglia (dove nel dopo i settori sono in componenti separate) sia senza soglie.
+- **Alternative considerate:**
+  - **Betweenness sulla rete completa pesata:** scartata. La distanza √(2(1 − ρ)) rispetta la disuguaglianza triangolare, quindi su una rete con tutte le coppie il percorso più breve è sempre l'arco diretto e la betweenness è zero per tutti (verificato: margine minimo della disuguaglianza 0,36 nel prima e 0,53 nel dopo, betweenness massima 0).
+  - Betweenness con la correlazione come peso: scartata, networkx tratta il peso come una lunghezza e i percorsi "più brevi" passerebbero per i legami più deboli.
+  - Solo la betweenness sulla rete a densità 0,25: nel dopo difesa ed energia sono in componenti separate e non esistono percorsi tra loro; da sola direbbe solo "nessun ponte".
+- **Scelta proposta:**
+  1. **Betweenness** normalizzata con peso = distanza sugli **MST** (Pearson e Spearman, tutti i periodi: caso principale, l'albero è sempre connesso) e sulle reti a densità 0,25. Negli MST si segnalano gli archi tra settori con correlazione sotto 0,20 (collegamenti forzati, non legami veri).
+  2. **Forza verso l'altro settore:** correlazione media di ogni titolo della difesa con le 18 aziende dell'energia e viceversa (il Brent con entrambi). Non dipende da soglie né da reti: è la misura più semplice e leggibile.
+  3. **Coefficiente di partecipazione** (Guimerà e Amaral, 2005) sulla rete completa pesata, rispetto ai settori (confronto prima/dopo, sempre 3 gruppi) e alle comunità di Louvain del punto 3 (il massimo dipende dal numero di comunità, quindi non confrontabile tra prima e dopo).
+  4. **Test sulle coppie:** z di Fisher per due campioni indipendenti (n da `n_giorni.csv`), Benjamini-Hochberg sulle 378 coppie (decisione 8), prima vs dopo_confronto e, come controllo, prima_senza_covid vs dopo_confronto.
+- **Motivazione:** MST e reti a soglia dicono dove passano i collegamenti, la forza verso l'altro settore e la partecipazione misurano lo stesso concetto senza soglie; se tutte vanno nella stessa direzione la conclusione non dipende dalla costruzione della rete.
+- **Verifica (02/12/2026, `notebooks/08_titoli_ponte.ipynb`):** prima il ponte dell'MST è Leonardo–Eni (r = 0,63; betweenness Eni 0,74, Leonardo 0,47); dopo è un arco forzato (Dassault–Engie 0,20 con Pearson, Leonardo–Eni 0,19 con Spearman, Babcock–Shell 0,26 senza 2026). Forza verso l'energia di Leonardo da 0,44 a 0,13. 333 coppie su 378 cambiano in modo significativo (298 in calo, 35 in aumento); difesa–energia 153 su 162 in calo, difesa–difesa 31 su 36 in aumento.
+- **Limiti da dichiarare:** il test di Fisher assume giorni indipendenti e rendimenti circa normali (volatilità a ondate e code pesanti rendono i p-value troppo piccoli); sulla rete completa la partecipazione resta lontana da 0 anche con correlazioni piccole, perché si sommano su molti titoli.
+- **Deciso il / da:** –
+
+## 18. Rete con il gas TTF
+
+- **Stato:** Proposta (Gianluca, 02/12/2026), da confermare con Luca
+- **Problema:** la decisione 4 prevede un'analisi aggiuntiva con il TTF dal 2021, ma non fissa come costruire la rete: periodi esatti, nodi, allineamento dei calendari, trattamento dei cambi di contratto dei future.
+- **Alternative considerate:**
+  - Tenere gli stessi 28 nodi della rete principale senza Hensoldt: non necessario, Hensoldt supera il 90% dei giorni anche nel 2021.
+  - Correggere i salti dei cambi di contratto ("roll") con una serie continua aggiustata: non possibile, il dataset non indica il contratto usato ogni giorno; e i controlli non trovano salti finti rilevanti (vedi sotto).
+  - Escludere marzo 2026 dall'analisi principale con il TTF: scartato, resta nel dopo come nella rete principale, con un controllo che lo esclude.
+- **Scelta proposta:**
+  1. **Periodi:** prima_ttf = 04/01/2021 – 31/12/2021 (primo rendimento il 05/01/2021, perché il TTF parte il 04/01/2021); dopo_ttf = 01/03/2022 – 31/03/2026; controllo dopo_ttf_senza_2026 = 01/03/2022 – 31/12/2025 (shock iraniano di marzo 2026, data card).
+  2. **Nodi:** 28 aziende (Hensoldt compresa: 98% dei giorni nel 2021), Brent e TTF = 30 nodi, gli stessi nei due periodi (decisione 6 applicata a questa analisi). Lo STOXX non è un nodo.
+  3. **Allineamento (decisione 11):** giorni in cui hanno il prezzo tutti i 30 nodi, lo STOXX e il TTF; rendimenti logaritmici calcolati dopo. Il TTF non fa perdere nessun giorno (234 giorni nel 2021, 952 nel dopo, 893 senza 2026).
+  4. **Pasqua 2024** (unico buco del TTF, 5 giorni): nessun trattamento, il rendimento del 02/04/2024 copre i giorni di chiusura come per le festività di borsa.
+  5. **Cambi di contratto:** date stimate dal calendario (TTF circa l'ultimo giorno di borsa del mese, Brent circa il primo); si controlla se i rendimenti più grandi cadono in quei giorni.
+  6. **Metodo:** come i punti 1–4 (Pearson, Spearman come controllo; MST; rete a densità 0,25; rete completa; Louvain con 100 semi; betweenness; forza verso i settori), con le funzioni importate dagli script di `src/rete/`. Correlazioni con il TTF con intervallo di confidenza al 95% (z di Fisher).
+- **Motivazione:** stessi nodi nei due periodi (confronto pulito); stesse regole e stesso codice della rete principale, così le differenze dipendono dal TTF e dal periodo, non dal metodo.
+- **Verifica (02/12/2026, `notebooks/09_rete_ttf.ipynb`):** TTF: 2 dei 10 rendimenti più grandi vicino a un cambio di contratto (1,4 attesi per caso), entrambi legati a notizie; rendimento medio uguale nei giorni di cambio e negli altri. Brent: rendimento medio più alto nei giorni di cambio stimati (2,4% contro 1,6%), ma togliendo quei giorni la correlazione media Brent–petroliferi della rete principale cambia di circa 0,01. Il TTF è una foglia di Equinor nell'MST (r = 0,36 nel 2021, 0,40 nel dopo), betweenness 0, nella comunità di petrolio e gas; correlazione con le utility da circa 0 a negativa nel dopo. Conclusioni uguali senza il 2026.
+- **Limiti da dichiarare:** il prima è solo il 2021 (prezzo del gas già in salita, 234 giorni, intervalli di confidenza larghi circa ±0,13); marzo 2026 contiene uno shock non russo; contratti front month con possibili salti ai cambi di contratto; il dataset va citato (Shpyrko, Lavrentiev, Rudichenko, Zenodo, CC BY 4.0).
 - **Deciso il / da:** –

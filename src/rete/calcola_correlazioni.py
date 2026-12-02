@@ -13,6 +13,8 @@ Scelte applicate:
 - decisione 6: un titolo entra solo se ha il prezzo in almeno il 90% dei giorni di borsa del
   periodo; Hensoldt è quindi fuori dal prima e dentro il dopo;
 - decisione 7: controllo di robustezza senza febbraio–maggio 2020 (COVID);
+- controllo senza il 2026 (data card, nota del 26/11/2026): a marzo 2026 c'è un secondo shock
+  energetico (guerra con l'Iran) non legato alla Russia, quindi il dopo si ripete fino al 31/12/2025;
 - decisione 11: giorni comuni (tutte le serie aperte), rendimenti calcolati DOPO aver tolto
   gli altri giorni;
 - decisione 14: correlazione di Pearson nell'analisi principale, Spearman come controllo.
@@ -22,6 +24,7 @@ Matrici (per ognuna una versione Pearson e una Spearman):
 - dopo_confronto      gli STESSI 28 nodi del prima, 03/2022–10/2026 (per il confronto prima/dopo)
 - dopo_completa       28 aziende (con Hensoldt) + Brent, stesso periodo e stessi giorni
 - prima_senza_covid   come prima, senza i giorni dal 01/02/2020 al 31/05/2020
+- dopo_senza_2026     come dopo_confronto, ma dal 01/03/2022 al 31/12/2025
 
 Uso, dalla cartella principale del progetto (dopo src/yahoo/calcola_rendimenti.py):
     python src/rete/calcola_correlazioni.py
@@ -50,6 +53,7 @@ CARTELLA_OUT = RADICE / "data" / "processed" / "correlazioni"
 PRIMA = ("2018-01-01", "2021-12-31")
 DOPO = ("2022-03-01", "2026-10-31")
 COVID = ("2020-02-01", "2020-05-31")
+FINE_SENZA_2026 = "2025-12-31"  # controllo senza lo shock iraniano di marzo 2026
 SOGLIA_COPERTURA = 0.90  # decisione 6
 MERCATO = "^STOXX"       # non è un nodo, ma deve essere aperto nei giorni usati
 METODI = ["pearson", "spearman"]
@@ -244,6 +248,8 @@ def main():
         "dopo_confronto": r_dopo_confronto,
         "dopo_completa": r_dopo_completa,
         "prima_senza_covid": r_prima_senza_covid,
+        # stessi giorni e nodi di dopo_confronto, tagliati al 31/12/2025
+        "dopo_senza_2026": r_dopo_confronto.loc[:FINE_SENZA_2026],
     }
 
     # --- Giorni usati e controllo che prima e dopo non si sovrappongano ------------------
@@ -259,6 +265,7 @@ def main():
     print(f"giorni in comune tra prima e dopo: {len(sovrapposti)}")
     assert len(sovrapposti) == 0
     assert r_prima_senza_covid.index.isin(r_prima.index).all()
+    assert periodi["dopo_senza_2026"].index.isin(r_dopo_confronto.index).all()
 
     # --- Matrici e controlli --------------------------------------------------------------
     print("\nControlli sulle matrici:")
