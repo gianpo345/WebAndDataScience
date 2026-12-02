@@ -27,6 +27,7 @@ Ultimo aggiornamento: 02/12/2026
 | 12 | Esposizione dei paesi al gas russo (Eurostat) | Decisa | Quota di gas russo sul consumo di gas nel 2021 (Regno Unito: 2019); due gruppi divisi alla mediana; Austria 80% da fonte nazionale (ministero austriaco); analisi sulle 18 aziende dell'energia, difesa come test placebo |
 | 13 | Allineamento delle notizie ai giorni di borsa | Decisa | Notizie sommate sul calendario di ogni titolo (dal giorno dopo il giorno di borsa precedente fino a t); giorni di calendario in ora italiana, senza taglio all'orario di chiusura; tabella unica notizie + rendimenti |
 | 14 | Misura di correlazione per la rete | Proposta | Pearson sui rendimenti logaritmici nell'analisi principale; Spearman come controllo di robustezza |
+| 15 | Costruzione della rete di correlazioni | Proposta | MST (distanza di Mantegna) per descrivere la struttura; rete a densità fissa 0,25 (archi significativi dopo BH e positivi) come rete principale; soglia fissa 0,40 come controllo |
 
 ---
 
@@ -267,4 +268,23 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 - **Scelta proposta:** correlazione di **Pearson** sui rendimenti logaritmici giornalieri, sui giorni comuni (decisione 11), nell'analisi principale. **Spearman** come controllo di robustezza: le stesse matrici e le stesse medie per gruppo calcolate con Spearman. Script `src/rete/calcola_correlazioni.py`, risultati in `data/processed/correlazioni/`, confronto in `notebooks/05_correlazioni.ipynb`.
 - **Motivazione:** Pearson è la scelta più comune e più semplice da spiegare e da testare. Se le conclusioni con Spearman sono le stesse, i risultati non dipendono da pochi giorni estremi.
 - **Verifica (02/12/2026):** le medie per gruppo con Pearson e con Spearman vanno sempre nella stessa direzione tra prima e dopo (vedi notebook 05). Difesa-energia: Pearson da 0,335 a 0,101, Spearman da 0,263 a 0,110.
+- **Deciso il / da:** –
+
+## 15. Costruzione della rete di correlazioni
+
+- **Stato:** Proposta (Gianluca, 02/12/2026), da confermare con Luca
+- **Problema:** dalle matrici di correlazione (decisione 14) bisogna decidere quali coppie di nodi diventano archi. Il test "la correlazione è diversa da 0" con Benjamini-Hochberg (decisione 8) da solo non basta: con circa 1.000 giorni è significativa già una correlazione di 0,06–0,09, e restano significative dall'85% (dopo) al 99% (prima) delle coppie. La rete sarebbe quasi completa (densità 0,85–0,99) e senza struttura leggibile.
+- **Alternative considerate:**
+  - Tutte le coppie significative: scartata (rete quasi completa, vedi sopra).
+  - **Soglia fissa** sulla correlazione (provate da 0,20 a 0,60): semplice, ma con la stessa soglia il prima ha molti più archi del dopo (a 0,40: 156 contro 95), perché nel prima tutte le correlazioni erano più alte. Le misure di rete (gradi, percorsi, comunità) dipendono dalla densità, quindi il confronto mescolerebbe "più archi" e "struttura diversa".
+  - **Densità fissa** (le K coppie più correlate in ogni periodo): stesso numero di archi prima e dopo, si confronta solo dove stanno i legami. Provate densità 0,15, 0,20, 0,25, 0,30.
+  - Distanza 1 − ρ invece di √(2(1 − ρ)): scartata, non è una metrica (non rispetta la disuguaglianza triangolare); l'MST non cambia, ma cambiano lunghezze e percorsi più brevi.
+- **Scelta proposta:**
+  1. **MST** (minimum spanning tree, Mantegna 1999) sulla distanza d = √(2(1 − ρ)), per Pearson e Spearman nei quattro periodi, per descrivere la struttura. Gli archi dell'MST con correlazione sotto 0,20 vanno segnalati e non interpretati come legami veri (l'albero collega per forza tutti i nodi).
+  2. **Rete principale (punti 3 e 4): densità fissa 0,25**, K = 95 archi con 28 nodi (prima, dopo_confronto, prima_senza_covid) e K = 102 con 29 nodi (dopo_completa). Un arco esiste solo se la coppia è significativa dopo BH (alpha = 0,05) ed è positiva. Nel dopo la soglia implicita è 0,40, nel prima 0,48.
+  3. **Controllo di robustezza: soglia fissa 0,40**, con le stesse regole su significatività e segno. Nel dopo coincide con la rete principale.
+  4. Attributi degli archi: `correlazione` (peso per Louvain) e `distanza` (lunghezza per i percorsi più brevi della betweenness). Le correlazioni negative non diventano archi (nel dopo sono 10, tutte tra −0,089 e −0,005).
+- **Motivazione:** la densità 0,25 è il valore in cui il dopo ha solo legami almeno moderati (r ≥ 0,40) e un solo nodo isolato (Uniper); con densità più basse nel prima si isolano 5 o più titoli, con densità più alte il dopo dovrebbe includere legami deboli (fino a r = 0,26). La soglia fissa 0,40 mostra invece l'effetto "tutto più correlato" del prima.
+- **Verifica (02/12/2026, `notebooks/06_rete.ipynb`):** archi difesa–energia nella rete principale da 22 a 0, archi dentro la difesa da 9 a 34. Nel dopo tre componenti separate (difesa; petrolio e gas + Brent; utility + Snam) più Uniper isolato. MST: tra Pearson e Spearman restano uguali dal 67% al 75% degli archi, tra prima e prima senza COVID il 74%, tra prima e dopo il 41%.
+- **Limiti da dichiarare:** il test sulle correlazioni assume giorni indipendenti (i p-value veri sono un po' più grandi); la scelta della densità resta in parte arbitraria; nel prima la rete principale ha 4 nodi isolati (Kongsberg, Babcock, QinetiQ, Orlen) e nel dopo uno (Uniper).
 - **Deciso il / da:** –
