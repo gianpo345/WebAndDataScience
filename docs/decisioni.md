@@ -31,6 +31,7 @@ Ultimo aggiornamento: 02/12/2026
 | 16 | Rilevamento delle comunità | Proposta | Louvain (risoluzione 1, 100 semi) sulla rete a densità 0,25 e sulla rete completa pesata; confronto con i settori tramite modularità e Adjusted Rand Index |
 | 17 | Misure dei titoli ponte | Proposta | Betweenness (peso = distanza) sugli MST e sulle reti a densità 0,25, non sulla rete completa; forza verso l'altro settore; coefficiente di partecipazione; test z di Fisher sulle coppie con Benjamini-Hochberg |
 | 18 | Rete con il gas TTF | Proposta | 2021 contro 03/2022–03/2026 (più controllo fino al 31/12/2025); 30 nodi con Hensoldt e TTF; giorni comuni con STOXX e TTF; stesso metodo dei punti 1–4 |
+| 19 | Event study: finestre, modello e test | Proposta | Modello di mercato (STOXX 600) stimato su [−260, −40]; CAR [0, +5] principale; test di MacKinlay con Holm; confronto alta/bassa con portafogli, Welch, Mann-Whitney e regressione HC3; placebo con la difesa |
 
 ---
 
@@ -348,4 +349,25 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 - **Motivazione:** stessi nodi nei due periodi (confronto pulito); stesse regole e stesso codice della rete principale, così le differenze dipendono dal TTF e dal periodo, non dal metodo.
 - **Verifica (02/12/2026, `notebooks/09_rete_ttf.ipynb`):** TTF: 2 dei 10 rendimenti più grandi vicino a un cambio di contratto (1,4 attesi per caso), entrambi legati a notizie; rendimento medio uguale nei giorni di cambio e negli altri. Brent: rendimento medio più alto nei giorni di cambio stimati (2,4% contro 1,6%), ma togliendo quei giorni la correlazione media Brent–petroliferi della rete principale cambia di circa 0,01. Il TTF è una foglia di Equinor nell'MST (r = 0,36 nel 2021, 0,40 nel dopo), betweenness 0, nella comunità di petrolio e gas; correlazione con le utility da circa 0 a negativa nel dopo. Conclusioni uguali senza il 2026.
 - **Limiti da dichiarare:** il prima è solo il 2021 (prezzo del gas già in salita, 234 giorni, intervalli di confidenza larghi circa ±0,13); marzo 2026 contiene uno shock non russo; contratti front month con possibili salti ai cambi di contratto; il dataset va citato (Shpyrko, Lavrentiev, Rudichenko, Zenodo, CC BY 4.0).
+- **Deciso il / da:** –
+
+## 19. Event study: finestre, modello e test
+
+- **Stato:** Proposta (Gianluca, 03/12/2026), da confermare con Luca
+- **Problema:** per la parte 3 serve misurare la reazione di ogni azienda all'invasione del 24/02/2022 (decisione 5) e confrontare le aziende dell'energia dei paesi più e meno esposti al gas russo (decisione 12). Le funzioni servono anche all'Analisi 1 per altri eventi.
+- **Alternative considerate:**
+  - Finestra di stima [−250, −30]: scartata, finisce il 13/01/2022 e contiene i primi giorni di gennaio 2022, quando i mercati anticipavano già la guerra (decisione 5).
+  - Solo il modello del rendimento medio: più semplice, ma attribuisce all'evento anche il crollo del mercato; usato come controllo.
+  - Test tra aziende come analisi principale (Welch, Mann-Whitney): scartato, tutte le aziende hanno lo stesso giorno dell'evento e i loro rendimenti anomali sono correlati, quindi i test sono troppo ottimisti; usati come controllo.
+  - Solo i due gruppi divisi alla mediana: affiancati da una regressione sulla quota continua, che non dipende dalla soglia (decisione 12, controllo b).
+- **Scelta proposta:**
+  1. **Tempo dell'evento:** giorni di borsa del calendario di ogni titolo (`rendimenti_titoli.csv`), t = 0 il 24/02/2022.
+  2. **Modello di mercato** R = α + β · R_STOXX, stimato su **[−260, −40]** (dal 12/02/2021 al 30/12/2021, da 212 a 219 giorni per azienda). Esclusi dalla stima i giorni senza STOXX (decisione 11) e i giorni "sfasati", in cui il giorno di borsa precedente del titolo e dello STOXX è diverso (dopo una festività di una sola delle due borse i due rendimenti coprono periodi diversi): da 2 a 9 giorni per azienda. Regola del 90% applicata alla finestra di stima: tutte la superano (Hensoldt 98%). Controllo: modello del rendimento medio.
+  3. **Finestre:** principale CAR [0, +5] (comprende il 28/02/2022, primo giorno di borsa dopo il discorso di Scholz del 27/02); controlli [0, 0], [−1, +1], [0, +10], [0, +20]; prima dell'evento [−10, −1].
+  4. **Test per azienda:** t-test sul CAR con la varianza di MacKinlay (1997), che include l'errore di stima di α e β; correzione di Holm sulle 28 aziende (decisione 8).
+  5. **Confronto tra gruppi:** analisi principale di portafoglio (portafogli a pesi uguali alta e bassa e portafoglio differenza alta − bassa, modello di mercato stimato sul portafoglio); controlli tra aziende con t-test di Welch e Mann-Whitney; regressione CAR = a + b · quota russa + c · utility con errori HC3 sulle 18 aziende dell'energia; analisi sulle sole utility; robustezza senza Francia, senza OMV, senza Uniper e con Snam tra le utility; placebo con la difesa.
+  6. **Funzioni generiche** in `src/analisi3/event_study.py`, senza date nel codice, con avvisi quando le finestre di più eventi si sovrappongono o la finestra di stima di un evento contiene un altro evento; verificate con un ricalcolo indipendente (`verifica_event_study.py`: differenze dell'ordine di 10⁻¹⁵).
+- **Motivazione:** il modello di mercato toglie il movimento comune delle borse (decisione 2); la finestra di stima chiusa a fine 2021 evita i mesi di anticipazione; l'approccio di portafoglio tiene conto della correlazione tra aziende colpite dallo stesso evento; regressione continua e varianti mostrano se il risultato dipende dalla soglia o da singole aziende.
+- **Verifica (03/12/2026, `notebooks/10_analisi3_event_study.ipynb`):** β da 0,21 (National Grid) a 1,24 (OMV). CAR [0, +5] del portafoglio differenza energia alta − bassa −5,3% (p = 0,0002), ma +0,4% senza Uniper (p = 0,80); test tra aziende non significativi (Welch p = 0,46, Mann-Whitney p = 0,41); regressione −2,3 punti di CAR per 10 punti di gas russo (p = 0,10). Il placebo con la difesa non passa: differenza alta − bassa +22% (p < 0,001), per il riarmo tedesco.
+- **Limiti da dichiarare:** rendimenti in valuta locale contro uno STOXX in euro (il controllo con i prezzi convertiti in euro è fattibile ma non è stato fatto); esposizione del paese e non dell'azienda (Engie); Uniper domina il risultato; il paese porta con sé effetti diversi dal gas (placebo); poche aziende per gruppo; il test di portafoglio è sensibile a una singola azienda con un movimento estremo.
 - **Deciso il / da:** –
