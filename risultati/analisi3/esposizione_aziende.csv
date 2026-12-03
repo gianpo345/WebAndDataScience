@@ -1,0 +1,29 @@
+ticker,nome,settore,sottosettore,utility,paese,quota_ru_consumo,quota_ru_energia,gruppo
+BA.L,BAE Systems,difesa,difesa,0,UK,3.97,1.45,bassa
+RHM.DE,Rheinmetall,difesa,difesa,0,DE,59.75,15.56,alta
+HO.PA,Thales,difesa,difesa,0,FR,25.88,3.94,bassa
+KOG.OL,Kongsberg Gruppen,difesa,difesa,0,NO,2.24,0.37,bassa
+LDO.MI,Leonardo,difesa,difesa,0,IT,38.18,15.49,alta
+SAAB-B.ST,Saab,difesa,difesa,0,SE,11.13,0.24,bassa
+BAB.L,Babcock International,difesa,difesa,0,UK,3.97,1.45,bassa
+AM.PA,Dassault Aviation,difesa,difesa,0,FR,25.88,3.94,bassa
+QQ.L,QinetiQ,difesa,difesa,0,UK,3.97,1.45,bassa
+HAG.DE,Hensoldt,difesa,difesa,0,DE,59.75,15.56,alta
+SHEL.L,Shell,energia,petrolio_gas,0,UK,3.97,1.45,bassa
+TTE.PA,TotalEnergies,energia,petrolio_gas,0,FR,25.88,3.94,bassa
+BP.L,BP,energia,petrolio_gas,0,UK,3.97,1.45,bassa
+ENI.MI,Eni,energia,petrolio_gas,0,IT,38.18,15.49,alta
+REP.MC,Repsol,energia,petrolio_gas,0,ES,9.52,2.37,bassa
+EQNR.OL,Equinor,energia,petrolio_gas,0,NO,2.24,0.37,bassa
+PKN.WA,Orlen,energia,petrolio_gas,0,PL,47.48,7.9,alta
+OMV.VI,OMV,energia,petrolio_gas,0,AT,80.0,18.11,alta
+SRG.MI,Snam,energia,infrastrutture_gas,0,IT,38.18,15.49,alta
+IBE.MC,Iberdrola,energia,utility,1,ES,9.52,2.37,bassa
+NG.L,National Grid,energia,utility,1,UK,3.97,1.45,bassa
+ENEL.MI,Enel,energia,utility,1,IT,38.18,15.49,alta
+ENGI.PA,Engie,energia,utility,1,FR,25.88,3.94,bassa
+EOAN.DE,E.ON,energia,utility,1,DE,59.75,15.56,alta
+RWE.DE,RWE,energia,utility,1,DE,59.75,15.56,alta
+SSE.L,SSE,energia,utility,1,UK,3.97,1.45,bassa
+NTGY.MC,Naturgy,energia,utility,1,ES,9.52,2.37,bassa
+UN0.DE,Uniper,energia,utility,1,DE,59.75,15.56,alta
