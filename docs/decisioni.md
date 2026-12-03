@@ -7,7 +7,7 @@ Ogni decisione ha uno stato:
 - **In corso**: richiede ancora lavoro o informazioni.
 - **Da decidere**: problema individuato, la scelta va fatta più avanti.
 
-Ultimo aggiornamento: 02/12/2026
+Ultimo aggiornamento: 03/12/2026
 
 ## Riepilogo
 
@@ -32,6 +32,8 @@ Ultimo aggiornamento: 02/12/2026
 | 17 | Misure dei titoli ponte | Proposta | Betweenness (peso = distanza) sugli MST e sulle reti a densità 0,25, non sulla rete completa; forza verso l'altro settore; coefficiente di partecipazione; test z di Fisher sulle coppie con Benjamini-Hochberg |
 | 18 | Rete con il gas TTF | Proposta | 2021 contro 03/2022–03/2026 (più controllo fino al 31/12/2025); 30 nodi con Hensoldt e TTF; giorni comuni con STOXX e TTF; stesso metodo dei punti 1–4 |
 | 19 | Event study: finestre, modello e test | Proposta | Modello di mercato (STOXX 600) stimato su [−260, −40]; CAR [0, +5] principale; test di MacKinlay con Holm; confronto alta/bassa con portafogli, Welch, Mann-Whitney e regressione HC3; placebo con la difesa |
+| 20 | Analisi 1: variabili e test per notizie e rendimenti | Proposta | Volume e tono anomali (scarto dalla media dei 20 giorni precedenti); righe usabili; Pearson e Spearman con p-value HAC; Holm per famiglia; previsione con controlli e verifica fuori campione 80/20 (Clark-West); Granger con errori HAC; prima/dopo con test della differenza; 5 varianti di robustezza |
+| 21 | Analisi 1: giorni di notizie eccezionali ed eventi | Proposta | 5% dei giorni con il volume anomalo più alto per tema; ampiezza e direzione dei rendimenti anomali con test di permutazione; event study sull'invasione divisa in 5 fasi; 4 eventi di contorno e 1 di controllo da cronologia esterna; placebo con finestre casuali |
 
 ---
 
@@ -370,4 +372,64 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
 - **Motivazione:** il modello di mercato toglie il movimento comune delle borse (decisione 2); la finestra di stima chiusa a fine 2021 evita i mesi di anticipazione; l'approccio di portafoglio tiene conto della correlazione tra aziende colpite dallo stesso evento; regressione continua e varianti mostrano se il risultato dipende dalla soglia o da singole aziende.
 - **Verifica (03/12/2026, `notebooks/10_analisi3_event_study.ipynb`):** β da 0,21 (National Grid) a 1,24 (OMV). CAR [0, +5] del portafoglio differenza energia alta − bassa −5,3% (p = 0,0002), ma +0,4% senza Uniper (p = 0,80); test tra aziende non significativi (Welch p = 0,46, Mann-Whitney p = 0,41); regressione −2,3 punti di CAR per 10 punti di gas russo (p = 0,10). Il placebo con la difesa non passa: differenza alta − bassa +22% (p < 0,001), per il riarmo tedesco.
 - **Limiti da dichiarare:** rendimenti in valuta locale contro uno STOXX in euro (il controllo con i prezzi convertiti in euro è fattibile ma non è stato fatto); esposizione del paese e non dell'azienda (Engie); Uniper domina il risultato; il paese porta con sé effetti diversi dal gas (placebo); poche aziende per gruppo; il test di portafoglio è sensibile a una singola azienda con un movimento estremo.
+- **Deciso il / da:** –
+
+## 20. Analisi 1: variabili e test per notizie e rendimenti
+
+- **Stato:** Proposta (Luca, 03/12/2026), da confermare con Gianluca
+- **Problema:** la parte 1 confronta le notizie GDELT (decisioni 10 e 13) con i rendimenti dei portafogli di settore e dei titoli. Bisogna fissare come trasformare le notizie, quali righe usare, quali test fare e come correggere per i test multipli.
+- **Alternative considerate:**
+  - Volume relativo così com'è: scartato, è molto asimmetrico e cambia lentamente (autocorrelazione a un giorno 0,84–0,96, `notebooks/04_eda_gdelt.ipynb`), quindi non si confronta bene con rendimenti giornalieri.
+  - p-value classici: scartati, le notizie sono autocorrelate e i p-value classici sono troppo ottimisti (7 correlazioni su 36 sotto 0,05 contro 1 con gli errori HAC).
+  - Una sola correzione di Holm su tutti i test della parte: troppo severa e mescola domande diverse; si usa una famiglia per ogni domanda.
+  - Test di Granger standard (F classico): sostituito con un test di Wald con errori HAC, per lo stesso motivo dei p-value.
+- **Scelta proposta:**
+  1. **Variabili delle notizie** (`src/analisi1/prepara_portafogli_notizie.py`, per i portafogli; `funzioni.prepara_titoli`, per i titoli): per ogni tema `tono_medio`; `volume_anomalo` = log del volume relativo meno la media dei 20 giorni di borsa precedenti; `tono_anomalo` = tono meno la media dei 20 giorni precedenti. La media usa solo i giorni usabili e richiede almeno 15 giorni validi.
+  2. **Righe usate:** `usabile` = notizie presenti e nessun giorno con copertura bassa nella finestra (decisioni 10 e 13). Portafogli a pesi uguali di Gianluca (`src/yahoo/calcola_portafogli.py`), con le notizie sommate sul calendario del portafoglio.
+  3. **Correlazioni (punto 1):** Pearson e Spearman, intervallo di confidenza al 95% con la z di Fisher (errore di Spearman × 1,03), p-value HAC (regressione con errori di Newey-West, ritardi = parte intera di 4 · (n/100)^(2/9), 7 con circa 2.200 giorni). Stesso giorno (t) e giorno dopo (t+1).
+  4. **Previsione (punto 2):** rendimento di t+1 = notizie di t + rendimento di t + STOXX di t, errori HAC, notizie standardizzate sul campione di stima; variante con lo STOXX di t+1. Verifica fuori campione: stima sul primo 80% dei giorni, previsione del 20% finale, R² fuori campione e test di Clark e West (modelli annidati).
+  5. **Granger (punto 3):** test ADF di stazionarietà; numero di ritardi da 1 a 5 scelto con l'AIC di un VAR; test di Wald con errori HAC nelle due direzioni; i ritardi sono costruiti sul calendario completo del portafoglio (righe non usabili = valori mancanti), così un ritardo di un giorno è sempre il giorno di borsa precedente.
+  6. **Prima e dopo (punto 4):** periodi della decisione 5; stessi test in ogni periodo; test della differenza con una regressione con il termine notizie × dopo (variabili standardizzate dentro ogni periodo, errori HAC); per i titoli si applica la decisione 6 (Hensoldt fuori dal "prima").
+  7. **Robustezza (punto 5):** senza febbraio–maggio 2020 (decisione 7), con i giorni a copertura bassa, solo finestre di 1 giorno, senza 2026, portafoglio energia senza Uniper.
+  8. **Correzione di Holm** (decisione 8, alpha = 0,05), una famiglia per domanda: portafogli principali (difesa ed energia: 2 × 9 variabili × 2 ritardi = 36 test); sotto-portafogli; titoli (28 test per variabile, ritardo e periodo); previsione (18 test); Granger (18 test per direzione); prima/dopo (36 per periodo e 36 per la differenza); stesse famiglie dentro ogni variante di robustezza.
+- **Motivazione:** le variabili anomale tolgono la parte lenta delle notizie e misurano la sorpresa del giorno; gli errori HAC tengono conto dell'autocorrelazione; le famiglie di Holm corrispondono alle domande del progetto; la verifica fuori campione è il test più onesto per la previsione.
+- **Verifica (03/12/2026, `notebooks/05_analisi1_notizie_rendimenti.ipynb`):** nessuna correlazione dei portafogli significativa dopo Holm (la più forte: volume anomalo delle notizie sulla difesa e portafoglio difesa nello stesso giorno, r = 0,115, p HAC = 0,014, Holm 0,52); nessun coefficiente di previsione significativo e R² fuori campione rispetto al modello senza notizie tra −1,7% e +0,14%; nessun test di Granger significativo dopo Holm (36 test); nessuna differenza prima/dopo significativa; titoli: Equinor con il volume delle notizie sul gas (tutto il periodo) e Equinor e BP con le notizie sul gas e sulla difesa dopo il 2022; Equinor ~ tono delle notizie sulla difesa robusto a tutte le varianti.
+- **Limiti da dichiarare:** associazione e non causalità (nello stesso giorno notizie e prezzi possono reagire allo stesso fatto); notizie della sera di t nella finestra di t (decisione 13); temi GDELT larghi e fonti generaliste; molti test, quindi i risultati singoli sotto 0,05 senza Holm sono indicazioni e non conclusioni.
+- **Deciso il / da:** –
+
+## 21. Analisi 1: giorni di notizie eccezionali ed eventi
+
+- **Stato:** Proposta (Luca, 03/12/2026), da confermare con Gianluca
+- **Problema:** su tutto il periodo le notizie non spiegano i rendimenti giorno per giorno (decisione 20), ma nei grandi eventi i titoli si muovono molto. Serve un modo per studiare i giorni di notizie eccezionali e gli eventi senza scegliere giorni e finestre dopo aver visto i rendimenti (risultato circolare) e senza provare molte finestre finché qualcosa risulta significativo.
+- **Alternative considerate:**
+  - Correlazioni su finestre brevi attorno agli eventi: scartate, con 10–60 giorni sono molto instabili.
+  - Eventi scelti guardando i giorni in cui la difesa è salita di più: scartati, il risultato sarebbe circolare. Per questo restano fuori la Conferenza di Monaco e il vertice di Londra del 2025, individuati guardando i rendimenti: se sono rilevanti emergono dalla regola sulle notizie (punto A).
+  - COVID (nessun tema GDELT lo misura, e le nuove query su BigQuery non sono possibili per il budget), guerra Israele–Iran di giugno 2025 (cade nel buco di GDELT dal 15/06 al 01/07/2025), taglio del Nord Stream di giugno 2022 (quasi invisibile nel volume del gas): esclusi.
+  - Codice nuovo per l'event study: scartato, si usano le funzioni di Gianluca (`src/analisi3/event_study.py`, decisione 19).
+- **Scelta proposta:**
+  - **A. Giorni di notizie eccezionali (tutto il periodo, punto 6 del notebook 05)**
+    1. Per ogni tema (difesa, energia, gas) e portafoglio sono eccezionali i giorni usabili con il volume anomalo nel 5% più alto. La regola usa solo le notizie.
+    2. Rendimento anomalo (AR) di ogni giorno con un modello di mercato mobile: α e β stimati sui giorni di borsa da t−260 a t−21 del portafoglio (almeno 200 giorni con lo STOXX). Giorni senza STOXX esclusi (decisione 11).
+    3. Due misure: ampiezza |AR| e direzione AR. Differenza tra la media dei giorni eccezionali e quella degli altri, con p-value HAC e, come p-value principale, un test di permutazione circolare: l'indicatore dei giorni eccezionali si sposta in blocco di una quantità casuale (2.000 volte, spostamento di almeno 60 giorni), così resta il raggruppamento dei giorni di notizie.
+    4. Holm sulla famiglia principale (difesa ed energia × 3 temi × 2 misure = 12 test); famiglia separata per petrolio e gas e utility.
+    5. Robustezza: soglia 1% e 10%; senza febbraio–maggio 2020; senza 2026; solo finestre di 1 giorno.
+  - **B. Invasione dell'Ucraina divisa in fasi (evento principale, notebook 11)**
+    1. Fasi (date di calendario, convertite nei giorni di borsa di ogni serie): preavviso dell'intelligence 03/12/2021 – 26/01/2022 (primo avvertimento pubblico: rapporto dell'intelligence USA su un'offensiva con fino a 175.000 soldati, Washington Post del 03/12/2021); preavviso nei media 27/01 – 18/02/2022 (dal primo giorno in cui il volume delle notizie sulla difesa supera il doppio della sua mediana dei 180 giorni precedenti); escalation finale 21/02 – 23/02/2022; evento 24/02 – 25/02/2022; dopo 28/02 – 10/03/2022.
+    2. Modello di mercato (STOXX 600) stimato su 250 giorni di borsa che finiscono 5 giorni prima dell'inizio del preavviso (circa da fine novembre 2020 a fine novembre 2021); controllo con il modello del rendimento medio.
+    3. Serie: portafogli difesa, energia, petrolio e gas, utility (principali); singoli titoli come descrizione.
+    4. Test di MacKinlay per fase (decisione 19), Holm sulle 20 combinazioni fase × portafoglio; placebo: CAR delle stesse lunghezze su 2.000 finestre casuali del 2018–2026 (rendimenti anomali del punto A, escluse le finestre a meno di 30 giorni dagli eventi della decisione), percentile del CAR osservato.
+  - **C. Eventi di contorno (cronologia esterna, notebook 11)**
+    1. Eventi (t = 0 il primo giorno di borsa dall'evento) e settori attesi, fissati prima: attacco agli impianti sauditi di Abqaiq (14/09/2019, t = 0 il 16/09: petrolio e gas); sabotaggio del Nord Stream (26/09/2022: gas e utility); ammutinamento di Prigozhin (24/06/2023, t = 0 il 26/06: difesa); guerra in Iran (28/02/2026, t = 0 il 02/03: petrolio e gas, energia); controllo: attacco USA al Venezuela (03/01/2026, t = 0 il 05/01: molte notizie sul petrolio, reazione attesa debole).
+    2. Finestre: prima [−5, −1], evento [0, +1] (principale), dopo [+2, +10].
+    3. Stima su [−270, −50]; per il Nord Stream su [−130, −15], per non stimare il modello sui giorni dell'invasione. Controllo delle sovrapposizioni con `controlla_eventi`.
+    4. Holm sulle 16 combinazioni evento × portafoglio della finestra principale (controllo escluso); stesso placebo con finestre casuali.
+  - Per ogni fase ed evento si riportano anche volume e tono delle notizie dei tre temi.
+- **Motivazione:** la regola A non sceglie nessun evento e risponde alla domanda generale; B guarda in dettaglio l'evento del progetto e chiede se i mercati anticipano l'invasione; C verifica che la reazione si veda in eventi diversi e nei settori attesi; il controllo mostra che molte notizie da sole non bastano. Eventi, fasi, finestre e test sono fissati qui prima di calcolare i rendimenti anomali.
+- **Verifica (03/12/2026, `notebooks/05_analisi1_notizie_rendimenti.ipynb` punto 6 e `notebooks/11_analisi1_eventi_notizie.ipynb`):**
+  - A: nei giorni di notizie eccezionali sul proprio tema |AR| è ×1,98 per la difesa e ×1,65 per l'energia (Holm 0,006), significativi in tutte le varianti; la difesa sale (+0,81% al giorno), le utility scendono nei giorni di notizie sull'energia (−0,27%); nessun effetto delle notizie sulla difesa sull'energia.
+  - B: preavviso dell'intelligence +8,2% per la difesa ma uguale negli altri settori (+7–9%) e non significativo; preavviso nei media +2,3% (p 0,49); evento +7,9% (p < 0,001, placebo 0,004); dopo +25,0% (placebo 0,001). Stima: 242 giorni dal 07/12/2020 al 25/11/2021.
+  - C: Iran, petrolio e gas +5,6% su [0, +1] (unico significativo dopo Holm su 16) e +9,1% su [+2, +10]; Abqaiq e Nord Stream nella direzione attesa ma non significativi; Prigozhin e Venezuela senza reazione nei settori attesi.
+  - Il 05/01/2026 (Venezuela, t = 0) è un giorno sfasato (STOXX chiuso il 31/12 e il 02/01): l'AR si ricalcola sul periodo dal 30/12/2025 al 06/01/2026 (energia +0,9%, petrolio e gas 0,0%).
+  - `controlla_eventi` segnala che la stima di Prigozhin contiene il Nord Stream e la seconda metà del 2022 (limite dichiarato).
+- **Limiti da dichiarare:** associazione e non causalità; pochi eventi, quindi i risultati di C sono casi studio; negli stessi giorni del Nord Stream ci sono il mini-budget britannico (23/09/2022) e le elezioni italiane (25/09/2022); la data del 27/01/2022 viene dai dati GDELT (non dai rendimenti); il tema difesa copre solo Russia e Ucraina (Prigozhin sì, Iran no: l'Iran si vede nei temi energia e gas); nel 2022 il volume "normale" delle notizie era già alto, quindi i picchi relativi sono più bassi; il modello di mercato mobile di A usa giorni che possono contenere altri eventi.
 - **Deciso il / da:** –

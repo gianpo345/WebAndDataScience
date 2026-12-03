@@ -7,7 +7,9 @@
   variabili trasformate dei portafogli (volume anomalo, tono anomalo, flag usabile);
 - punto 2: regressione con errori HAC, standardizzazione sul campione di stima, test di
   Clark e West per confrontare le previsioni con e senza notizie;
-- punto 3: scelta dei ritardi con AIC e test di Granger con errori HAC.
+- punto 3: scelta dei ritardi con AIC e test di Granger con errori HAC;
+- punto 6 e notebook 11 (decisione 21): rendimenti anomali con un modello di mercato mobile,
+  test di permutazione circolare, CAR di finestre casuali (placebo).
 """
 
 import sys
@@ -161,3 +163,72 @@ def granger_hac(dati, causa, effetto, ritardi):
     nomi = [f"{causa}_r{k}" for k in range(1, ritardi + 1)]
     test = modello.f_test(", ".join(f"{n} = 0" for n in nomi))
     return float(test.pvalue), float(modello.params[nomi].sum()), len(tab)
+
+
+# --- Punto 6 e notebook 11: giorni di notizie eccezionali ed eventi (decisione 21) ---------
+
+def ar_mobile(rendimento, mercato, inizio=260, fine=21, minimo=200):
+    """Rendimenti anomali giorno per giorno con un modello di mercato stimato su una finestra mobile.
+
+    Per ogni giorno t: alpha e beta stimati con i minimi quadrati sui giorni di borsa da t-inizio a
+    t-fine (posizioni nella serie, cioè giorni di borsa), usando solo i giorni con entrambi i
+    rendimenti; servono almeno `minimo` giorni. AR_t = r_t - (alpha + beta * rm_t).
+    La finestra finisce `fine` giorni prima di t, così un evento non entra nella stima del proprio AR.
+    rendimento, mercato: serie sullo stesso indice (NaN = dato mancante).
+    Restituisce una tabella con colonne alpha, beta, atteso, ar.
+    """
+    r = rendimento.where(mercato.notna())
+    rm = mercato.where(rendimento.notna())
+    lunghezza = inizio - fine + 1
+    medie = pd.DataFrame({"r": r, "rm": rm, "r_rm": r * rm, "rm2": rm ** 2})
+    medie = medie.rolling(lunghezza, min_periods=minimo).mean().shift(fine)
+    beta = (medie["r_rm"] - medie["r"] * medie["rm"]) / (medie["rm2"] - medie["rm"] ** 2)
+    alpha = medie["r"] - beta * medie["rm"]
+    atteso = alpha + beta * mercato
+    return pd.DataFrame({"alpha": alpha, "beta": beta, "atteso": atteso, "ar": rendimento - atteso})
+
+
+def permutazione_circolare(valori, indicatore, n=2000, minimo=60, seme=0):
+    """Test di permutazione circolare per la differenza di media tra i giorni con indicatore 1 e gli altri.
+
+    L'indicatore (per esempio "giorno di notizie eccezionali") si sposta in blocco di k posizioni
+    (con k casuale tra minimo e lunghezza - minimo, e i giorni alla fine che ricominciano
+    dall'inizio): i giorni eccezionali restano raggruppati come nei dati veri, ma cadono in date
+    diverse. Il p-value (due code) è la quota di spostamenti con una differenza, in valore assoluto,
+    almeno grande come quella osservata.
+    valori, indicatore: array della stessa lunghezza, in ordine di data (valori NaN esclusi dopo lo spostamento).
+    Restituisce differenza osservata e p-value.
+    """
+    valori = np.asarray(valori, dtype=float)
+    indicatore = np.asarray(indicatore, dtype=bool)
+    def differenza(ind):
+        ok = ~np.isnan(valori)
+        return valori[ok & ind].mean() - valori[ok & ~ind].mean()
+    osservata = differenza(indicatore)
+    generatore = np.random.default_rng(seme)
+    spostamenti = generatore.integers(minimo, len(valori) - minimo, size=n)
+    simulate = np.array([differenza(np.roll(indicatore, k)) for k in spostamenti])
+    p = (1 + (np.abs(simulate) >= abs(osservata)).sum()) / (n + 1)
+    return osservata, p
+
+
+def car_casuali(ar, lunghezza, escludi=(), n=2000, seme=0):
+    """CAR di finestre casuali di `lunghezza` giorni di borsa consecutivi (placebo per un event study).
+
+    ar: serie dei rendimenti anomali con indice di date (si usano i giorni con il dato);
+    escludi: elenco di coppie (inizio, fine) di date: le finestre che le toccano sono scartate.
+    Restituisce un array con i CAR delle finestre (al massimo n).
+    """
+    ar = ar.dropna()
+    date = ar.index
+    valori = ar.to_numpy()
+    cumulati = np.concatenate([[0.0], np.cumsum(valori)])
+    vietato = np.zeros(len(ar), dtype=bool)
+    for inizio, fine in escludi:
+        vietato |= (date >= pd.Timestamp(inizio)) & (date <= pd.Timestamp(fine))
+    vietati_cumulati = np.concatenate([[0], np.cumsum(vietato)])
+    partenze = np.arange(len(ar) - lunghezza + 1)
+    buone = partenze[(vietati_cumulati[partenze + lunghezza] - vietati_cumulati[partenze]) == 0]
+    generatore = np.random.default_rng(seme)
+    scelte = generatore.choice(buone, size=min(n, len(buone)), replace=False)
+    return cumulati[scelte + lunghezza] - cumulati[scelte]
