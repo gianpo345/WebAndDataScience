@@ -7,7 +7,7 @@ Ogni decisione ha uno stato:
 - **In corso**: richiede ancora lavoro o informazioni.
 - **Da decidere**: problema individuato, la scelta va fatta più avanti.
 
-Ultimo aggiornamento: 03/12/2026
+Ultimo aggiornamento: 09/12/2026
 
 ## Riepilogo
 
@@ -34,6 +34,7 @@ Ultimo aggiornamento: 03/12/2026
 | 19 | Event study: finestre, modello e test | Proposta | Modello di mercato (STOXX 600) stimato su [−260, −40]; CAR [0, +5] principale; test di MacKinlay con Holm; confronto alta/bassa con portafogli, Welch, Mann-Whitney e regressione HC3; placebo con la difesa |
 | 20 | Analisi 1: variabili e test per notizie e rendimenti | Proposta | Volume e tono anomali (scarto dalla media dei 20 giorni precedenti); righe usabili; Pearson e Spearman con p-value HAC; Holm per famiglia; previsione con controlli e verifica fuori campione 80/20 (Clark-West); Granger con errori HAC; prima/dopo con test della differenza; 5 varianti di robustezza |
 | 21 | Analisi 1: giorni di notizie eccezionali ed eventi | Proposta | 5% dei giorni con il volume anomalo più alto per tema; ampiezza e direzione dei rendimenti anomali con test di permutazione; event study sull'invasione divisa in 5 fasi; 4 eventi di contorno e 1 di controllo da cronologia esterna; placebo con finestre casuali |
+| 22 | Analisi 3: notizie sul gas ed esposizione (punto 4, facoltativo) | Proposta | Giorni con volume anomalo del gas nel 5% più alto e tono anomalo < 0; AR del portafoglio energia alta − bassa (modello di mercato mobile) nel giorno t e su [0, +1]; permutazione circolare, Holm sulle 2 misure; varianti e placebo con la difesa |
 
 ---
 
@@ -432,4 +433,30 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
   - Il 05/01/2026 (Venezuela, t = 0) è un giorno sfasato (STOXX chiuso il 31/12 e il 02/01): l'AR si ricalcola sul periodo dal 30/12/2025 al 06/01/2026 (energia +0,9%, petrolio e gas 0,0%).
   - `controlla_eventi` segnala che la stima di Prigozhin contiene il Nord Stream e la seconda metà del 2022 (limite dichiarato).
 - **Limiti da dichiarare:** associazione e non causalità; pochi eventi, quindi i risultati di C sono casi studio; negli stessi giorni del Nord Stream ci sono il mini-budget britannico (23/09/2022) e le elezioni italiane (25/09/2022); la data del 27/01/2022 viene dai dati GDELT (non dai rendimenti); il tema difesa copre solo Russia e Ucraina (Prigozhin sì, Iran no: l'Iran si vede nei temi energia e gas); nel 2022 il volume "normale" delle notizie era già alto, quindi i picchi relativi sono più bassi; il modello di mercato mobile di A usa giorni che possono contenere altri eventi.
+- **Deciso il / da:** –
+
+## 22. Analisi 3: notizie sul gas ed esposizione (punto 4, facoltativo)
+
+- **Stato:** Proposta (Gianluca, 09/12/2026), da confermare con Luca
+- **Problema:** l'event study della decisione 19 guarda un solo evento (24/02/2022) e il risultato dipende da Uniper. Il punto 4 della fase 6 chiede se le aziende dei paesi più dipendenti dal gas russo reagiscono di più anche nei giorni con notizie sul gas più negative, cioè in altri momenti sparsi su tutto il periodo. Si fa una versione ridotta, con regole e codice già esistenti.
+- **Alternative considerate:**
+  - Event study su una lista di giorni scelti a mano (taglio del Nord Stream, tetto al prezzo, ecc.): scartato, la scelta sarebbe arbitraria; il Nord Stream è già nella decisione 21.
+  - Giorni scelti solo con il tono (i più negativi in assoluto): scartati, nei giorni con pochi articoli il tono è rumoroso; si parte dal volume come nella decisione 21 e si filtra per tono.
+  - Notizie per paese: non disponibili, le serie GDELT sono europee (decisione 10) e le nuove query non sono possibili per il budget.
+- **Scelta proposta** (`src/analisi3/notizie_gas.py`):
+  1. **Serie:** portafoglio differenza energia alta − bassa (gruppi della decisione 12, portafogli della decisione 19), sul suo calendario (giorni con entrambi i gruppi).
+  2. **Notizie:** sommate sullo stesso calendario con le regole della decisione 13; volume e tono anomali del gas come nella decisione 20 (scarto dalla media dei 20 giorni precedenti), solo giorni usabili.
+  3. **Giorni di notizie negative:** volume anomalo del gas nel 5% più alto dei giorni usabili (regola della decisione 21, punto A) e tono anomalo del gas < 0. La regola usa solo le notizie.
+  4. **Rendimento anomalo:** modello di mercato mobile della decisione 21 (α e β da t−260 a t−21, STOXX 600); misure AR del giorno t e CAR [0, +1] (le notizie della sera muovono t+1, decisione 13).
+  5. **Test:** differenza tra la media nei giorni di notizie negative e negli altri giorni; p-value principale con la permutazione circolare della decisione 21 (2.000 spostamenti di almeno 60 giorni); Holm sulle 2 misure dell'energia.
+  6. **Varianti:** senza Uniper; senza il periodo dell'invasione (24/02–10/03/2022); soglia 10%; tutti i giorni di molte notizie sul gas (anche con tono positivo); solo utility. **Placebo:** stesso confronto per la difesa alta − bassa.
+  7. **Misura continua:** per ogni azienda dell'energia, AR medio (modello mobile, calendario del titolo) nei giorni di notizie negative meno negli altri, regredito sulla quota di gas russo e sulla variabile utility (errori HC3, come nella decisione 19).
+- **Motivazione:** molti giorni invece di uno solo danno più osservazioni del canale del gas; regole e funzioni sono quelle già decise (decisioni 12, 13, 19, 20, 21), quindi nessuna scelta è fatta guardando i rendimenti.
+- **Verifica (09/12/2026, output di `notizie_gas.py`, tabelle `risultati/analisi3/notizie_gas_*.csv`):**
+  - 94 giorni di notizie negative sul gas dal 2018 al 2026 (17 nel 2022, 16 nel 2026); 84 con l'AR (il modello mobile richiede 200 giorni di stima, quindi manca il 2018 fino all'autunno).
+  - Energia alta − bassa: AR −0,13% al giorno contro +0,01% negli altri giorni (differenza −0,13%, p = 0,13, Holm 0,25); CAR [0, +1] −0,22% (p = 0,13, Holm 0,25). Direzione attesa, non significativa.
+  - Varianti nella stessa direzione: senza Uniper −0,14% (p = 0,05); senza invasione −0,11% (p = 0,23); soglia 10% −0,13% (p = 0,049, 161 giorni); tutti i giorni gas −0,14% (p = 0,08). Solo utility: nessuna differenza (−0,02%, p = 0,86).
+  - Placebo difesa: alta − bassa +0,24% (p = 0,12), segno opposto; come nella decisione 19 la difesa tedesca sale negli stessi giorni.
+  - Per azienda: nei giorni di notizie negative le utility vanno peggio dei produttori di petrolio e gas (−0,46 punti al giorno, p < 0,001); a parità di sottosettore −0,03 punti per 10 punti di gas russo (p = 0,11; p = 0,05 senza Uniper).
+- **Limiti da dichiarare:** le notizie sono europee e uguali per tutti i paesi, quindi l'esposizione varia solo tra aziende e non tra notizie; nei giorni di notizie sul gas si muove anche il prezzo del gas (TTF), quindi non si separa la notizia dal prezzo; la quota di utility è uguale nei due gruppi (4 su 8 e 5 su 10), ma la differenza alta − bassa contiene anche le borse nazionali e le aziende specifiche (dentro le sole utility non c'è differenza); molti giorni sono raggruppati in pochi episodi (2021–2022, marzo 2026); analisi esplorativa, i p-value delle varianti non sono corretti per i test multipli.
 - **Deciso il / da:** –
