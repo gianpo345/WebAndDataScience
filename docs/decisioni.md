@@ -35,6 +35,7 @@ Ultimo aggiornamento: 09/12/2026
 | 20 | Analisi 1: variabili e test per notizie e rendimenti | Proposta | Volume e tono anomali (scarto dalla media dei 20 giorni precedenti); righe usabili; Pearson e Spearman con p-value HAC; Holm per famiglia; previsione con controlli e verifica fuori campione 80/20 (Clark-West); Granger con errori HAC; prima/dopo con test della differenza; 5 varianti di robustezza |
 | 21 | Analisi 1: giorni di notizie eccezionali ed eventi | Proposta | 5% dei giorni con il volume anomalo più alto per tema; ampiezza e direzione dei rendimenti anomali con test di permutazione; event study sull'invasione divisa in 5 fasi; 4 eventi di contorno e 1 di controllo da cronologia esterna; placebo con finestre casuali |
 | 22 | Analisi 3: notizie sul gas ed esposizione (punto 4, facoltativo) | Proposta | Giorni con volume anomalo del gas nel 5% più alto e tono anomalo < 0; AR del portafoglio energia alta − bassa (modello di mercato mobile) nel giorno t e su [0, +1]; permutazione circolare, Holm sulle 2 misure; varianti e placebo con la difesa |
+| 23 | Grafici finali e presentazione | Proposta | Stile unico in `src/grafici/stile.py` (colori dei notebook 04–09, prima = grigio); 7 figure rifatte da `src/grafici/grafici_finali.py` (italiano e inglese) partendo dai risultati salvati; presentazione in inglese di 6 minuti divisa 3 + 3 |
 
 ---
 
@@ -459,4 +460,22 @@ Partecipazioni scaricate il 16/11/2026 dal sito iShares UK ("Download latest fun
   - Placebo difesa: alta − bassa +0,24% (p = 0,12), segno opposto; come nella decisione 19 la difesa tedesca sale negli stessi giorni.
   - Per azienda: nei giorni di notizie negative le utility vanno peggio dei produttori di petrolio e gas (−0,46 punti al giorno, p < 0,001); a parità di sottosettore −0,03 punti per 10 punti di gas russo (p = 0,11; p = 0,05 senza Uniper).
 - **Limiti da dichiarare:** le notizie sono europee e uguali per tutti i paesi, quindi l'esposizione varia solo tra aziende e non tra notizie; nei giorni di notizie sul gas si muove anche il prezzo del gas (TTF), quindi non si separa la notizia dal prezzo; la quota di utility è uguale nei due gruppi (4 su 8 e 5 su 10), ma la differenza alta − bassa contiene anche le borse nazionali e le aziende specifiche (dentro le sole utility non c'è differenza); molti giorni sono raggruppati in pochi episodi (2021–2022, marzo 2026); analisi esplorativa, i p-value delle varianti non sono corretti per i test multipli.
+- **Deciso il / da:** –
+
+## 23. Grafici finali e presentazione
+
+- **Stato:** Proposta (Gianluca, 09/12/2026), da confermare con Luca
+- **Problema:** la fase 7 chiede i grafici finali di tutte le analisi con lo stesso stile e le slide per una presentazione di 6 minuti (3 a testa) più 2 minuti di domande. I grafici dei notebook hanno stili un po' diversi e "prima/dopo" usava il blu e l'arancione, gli stessi colori di difesa ed energia.
+- **Alternative considerate:**
+  - Usare i PNG dei notebook così come sono: scartato, stili diversi e colori con due significati.
+  - Grafici nativi di PowerPoint: scartati, non hanno la rete, gli intervalli e le annotazioni; i PNG da Python servono anche per la relazione.
+- **Scelta proposta:**
+  1. **Stile unico** (`src/grafici/stile.py`): colori dei settori uguali ai notebook 04–09 (difesa `#257de0`, energia `#f47230`, petrolio e gas `#00b894`, utility `#f2a600`, Brent grigio scuro), verificati per il daltonismo; "prima" sempre grigio e "dopo" con il colore del settore; etichette scritte accanto ai dati invece delle legende; nessuna torta, nessun doppio asse, nessuna palette arcobaleno (slide "Data visualization" del corso).
+  2. **Figure** (`src/grafici/grafici_finali.py` → `risultati/grafici_finali/`): 01 prezzi dal 2018 (base 100); 02 giorni eccezionali alle tre soglie (da `punto6_robustezza.csv`); 03 invasione: notizie e CAR giornaliero; 04 rete a densità fissa prima/dopo; 05 correlazioni medie tra gruppi; 06 CAR [0, +5] per azienda contro la quota di gas russo, energia e placebo difesa; 07 (riserva) portafogli alta/bassa con e senza Uniper. Le figure leggono i risultati già salvati, tranne la 03.
+  3. **Figura 03:** CAR giornaliero di difesa ed energia con le funzioni di `src/analisi3/event_study.py` e le scelte della decisione 21, punto B (stima su 250 giorni che finiscono 5 giorni prima del 03/12/2021). Il volume delle notizie è la quota di articoli sulla difesa divisa per la sua mediana di gennaio–novembre 2021 (1 = giorno normale). Nella slide i numeri citati (+7,9% e +25%) sono quelli di `eventi_ucraina_portafogli.csv`.
+  4. **Rete (figura 04):** layout di Kamada-Kawai senza pesi, una componente alla volta; archi difesa–energia in nero.
+  5. **Presentazione in inglese** (`presentazione/Final_presentation_WDS.pptx`, figure da `grafici_finali.py en` in `risultati/grafici_finali/en/`): Luca slide 1–5 (domanda, dati, analisi 1), Gianluca slide 6–10 (analisi 2 e 3, conclusioni e limiti, ringraziamento); slide di riserva per le domande. Le figure in italiano restano in `risultati/grafici_finali/` per la relazione.
+- **Motivazione:** un colore = un significato in tutte le figure; i numeri nelle slide coincidono con quelli dei notebook perché le figure partono dai file dei risultati.
+- **Verifica (09/12/2026):** figura 03 confrontata con `eventi_ucraina_portafogli.csv`: i CAR delle quattro fasi coincidono per difesa ed energia (difesa: preavviso intelligence 8,17%, preavviso media 2,30%, evento 7,89%, dopo 25,03%); figura 07 confrontata con `car_portafogli.csv`: alta −5,5%, bassa −0,2%, differenza −5,3 punti.
+- **Limiti da dichiarare:** la figura 04 mostra la rete a densità fissa, ma la modularità citata è quella della rete completa (decisione 16).
 - **Deciso il / da:** –
